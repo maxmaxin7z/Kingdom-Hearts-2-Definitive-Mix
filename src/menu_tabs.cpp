@@ -1,4 +1,5 @@
-#include "menu_tabs.hpp"\n#include "kh2_addresses.hpp"
+#include "menu_tabs.hpp"
+#include "kh2_addresses.hpp"
 #include "imgui.h"
 #include <algorithm>
 #include <cctype>
@@ -62,7 +63,8 @@ bool save_menu_shell_state(const std::filesystem::path& p,const MenuShellState& 
  m["popout_cosmetic"]=s.popoutCosmetic?"true":"false";m["popout_input"]=s.popoutInput?"true":"false";m["popout_mod"]=s.popoutMod?"true":"false";
  m["popout_audio"]=s.popoutAudio?"true":"false";m["popout_hud"]=s.popoutHud?"true":"false";m["popout_diagnostics"]=s.popoutDiagnostics?"true":"false";
  std::error_code ec;if(!p.parent_path().empty())std::filesystem::create_directories(p.parent_path(),ec);if(ec)return false;
- std::ofstream out(p,std::ios::trunc);if(!out)return false;for(const auto& [k,v]:m)out<<k<<'='<<v<<'\n';return static_cast<bool>(out);
+ std::ofstream out(p,std::ios::trunc);if(!out)return false;for(const auto& [k,v]:m)out<<k<<'='<<v<<'
+';return static_cast<bool>(out);
 }
 bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
  bool changed=false;const char* tabs[]={"Settings","Enhancements","Dev Tools","Rando"};
@@ -106,7 +108,15 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
   ImGui::TextUnformatted("Cheats");const char* cheats[]={"Moon Jump","Infinite HP","Infinite MP","Form Control","Munny","Crafting Materials","Keyblades","Hold to Frame Advance"};
   for(const char* cheat:cheats){bool enabled=false;ImGui::BeginDisabled();ImGui::Checkbox(cheat,&enabled);ImGui::EndDisabled();}
   locked("Cheat writes and frame advance require a loaded compatible core and verified SLUS-21005 RAM addresses. Unverified hooks are never written.");
- } else if(s.activeTab==2&&s.activeSubTab[2]==12){\n  ImGui::TextUnformatted("Memory / Hook Debugger");\n  ImGui::TextDisabled("Read-only scanner API is available for a future LibretroHost system_ram provider. No live RAM is currently exposed by this build.");\n  ImGui::BeginDisabled();\n  const char* scanTypes[]={"Exact Value","Increased","Decreased","Changed","Unchanged"}; static int scanType=0; static int valueType=2; static int exactValue=0; ImGui::Combo("Scan Type",&scanType,scanTypes,5); const char* valueTypes[]={"u8","u16","u32","float"}; ImGui::Combo("Value Type",&valueType,valueTypes,4); ImGui::InputInt("Exact Value",&exactValue); ImGui::Button("First Scan"); ImGui::SameLine(); ImGui::Button("Next Scan"); ImGui::EndDisabled();\n  ImGui::TextUnformatted("Candidate export (always unverified)"); ImGui::InputText("Entry ID",s.candidateId,sizeof(s.candidateId)); ImGui::InputScalar("Candidate Address",ImGuiDataType_U32,&s.candidateAddress,nullptr,nullptr,"%08X",ImGuiInputTextFlags_CharsHexadecimal); ImGui::InputScalar("Size Bytes",ImGuiDataType_U32,&s.candidateSize,nullptr,nullptr,"%u");\n  if(ImGui::Button("Export Candidate to addresses_slus_21005.ini")){ AddressRegistry registry; std::string error; const auto path=ini.parent_path()/"addresses_slus_21005.ini"; if(registry.load(path,error)){auto entry=make_unverified_candidate(s.candidateId,"Discovered", "Candidate exported from Memory / Hook Debugger",s.candidateAddress,s.candidateSize,ExpectedType::U32,"Requires revision validation and manual verification"); if(registry.upsert(std::move(entry),error)&&registry.save(path,error)) ImGui::OpenPopup("Candidate Exported");} if(ImGui::BeginPopupModal("Candidate Exported",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){ImGui::TextUnformatted("Candidate saved with verified=false. It cannot authorize reads or writes.");if(ImGui::Button("Close"))ImGui::CloseCurrentPopup();ImGui::EndPopup();} if(!error.empty())ImGui::TextWrapped("Export error: %s",error.c_str()); }\n  ImGui::TextDisabled("All imported candidates remain Unsupported / Locked until verified, serial-matched, CRC-checked when supplied, and in RAM bounds.");\n } else if(s.activeTab==2&&s.activeSubTab[2]!=0){
+ } else if(s.activeTab==2&&s.activeSubTab[2]==12){
+  ImGui::TextUnformatted("Memory / Hook Debugger");
+  ImGui::TextDisabled("Read-only scanner API is available for a future LibretroHost system_ram provider. No live RAM is currently exposed by this build.");
+  ImGui::BeginDisabled();
+  const char* scanTypes[]={"Exact Value","Increased","Decreased","Changed","Unchanged"}; static int scanType=0; static int valueType=2; static int exactValue=0; ImGui::Combo("Scan Type",&scanType,scanTypes,5); const char* valueTypes[]={"u8","u16","u32","float"}; ImGui::Combo("Value Type",&valueType,valueTypes,4); ImGui::InputInt("Exact Value",&exactValue); ImGui::Button("First Scan"); ImGui::SameLine(); ImGui::Button("Next Scan"); ImGui::EndDisabled();
+  ImGui::TextUnformatted("Candidate export (always unverified)"); ImGui::InputText("Entry ID",s.candidateId,sizeof(s.candidateId)); ImGui::InputScalar("Candidate Address",ImGuiDataType_U32,&s.candidateAddress,nullptr,nullptr,"%08X",ImGuiInputTextFlags_CharsHexadecimal); ImGui::InputScalar("Size Bytes",ImGuiDataType_U32,&s.candidateSize,nullptr,nullptr,"%u");
+  if(ImGui::Button("Export Candidate to addresses_slus_21005.ini")){ AddressRegistry registry; std::string error; const auto path=ini.parent_path()/"addresses_slus_21005.ini"; if(registry.load(path,error)){auto entry=make_unverified_candidate(s.candidateId,"Discovered", "Candidate exported from Memory / Hook Debugger",s.candidateAddress,s.candidateSize,ExpectedType::U32,"Requires revision validation and manual verification"); if(registry.upsert(std::move(entry),error)&&registry.save(path,error)) ImGui::OpenPopup("Candidate Exported");} if(ImGui::BeginPopupModal("Candidate Exported",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){ImGui::TextUnformatted("Candidate saved with verified=false. It cannot authorize reads or writes.");if(ImGui::Button("Close"))ImGui::CloseCurrentPopup();ImGui::EndPopup();} if(!error.empty())ImGui::TextWrapped("Export error: %s",error.c_str()); }
+  ImGui::TextDisabled("All imported candidates remain Unsupported / Locked until verified, serial-matched, CRC-checked when supplied, and in RAM bounds.");
+ } else if(s.activeTab==2&&s.activeSubTab[2]!=0){
   ImGui::Text("%s",devtools[s.activeSubTab[2]]);
   locked("This diagnostic view is reserved. It needs verified in-process core data; the external PINE fallback remains available under General.");
  } else if(s.activeTab==1&&s.activeSubTab[1]>=2){
