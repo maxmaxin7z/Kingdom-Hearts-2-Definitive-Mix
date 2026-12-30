@@ -74,7 +74,7 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
  for(int i=0;i<4;i++){const float w=std::max(88.0f,(available-searchWidth-48.0f)/4.0f);if(i)ImGui::SameLine(0,6);if(ImGui::Selectable(tabs[i],s.activeTab==i,0,ImVec2(w,32))){s.activeTab=i;changed=true;}}
  ImGui::SameLine();ImGui::SetNextItemWidth(searchWidth);if(ImGui::InputTextWithHint("##menu_search","Search...",s.search,sizeof(s.search)))changed=true;
  ImGui::EndChild();ImGui::Separator();
- const float railWidth=(s.railCollapsed?56.0f:180.0f)*s.uiScale;
+ const float railWidth=s.railCollapsed?std::max(56.0f,56.0f*s.uiScale):std::max(180.0f,180.0f*s.uiScale);
  ImGui::BeginChild("kh2dm_rail",ImVec2(railWidth,0),true);
  if(ImGui::Button(s.railCollapsed?">>":"Collapse",ImVec2(-1,0))){s.railCollapsed=!s.railCollapsed;changed=true;}
  const char* const* labels=settings;int count=4;if(s.activeTab==1){labels=enhancements;count=15;}else if(s.activeTab==2){labels=devtools;count=13;}else if(s.activeTab==3){labels=rando;count=4;}
