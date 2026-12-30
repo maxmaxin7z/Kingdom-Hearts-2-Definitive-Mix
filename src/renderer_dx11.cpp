@@ -16,7 +16,12 @@ constexpr char shader_source[] = R"(
 cbuffer Scene : register(b0) { float4x4 world; float4x4 view_projection; float4 light; };
 struct VSIn { float3 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
 struct VSOut { float4 position : SV_POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
-struct BGOut { float4 position : SV_POSITION; float height : TEXCOORD0; };\nBGOut VSBackground(uint id : SV_VertexID) {\n BGOut o; float2 p = id == 0 ? float2(-1,1) : (id == 1 ? float2(3,1) : float2(-1,-3)); o.position = float4(p,0.999,1); o.height = p.y; return o;\n}\nfloat4 PSBackground(BGOut input) : SV_TARGET { float t = saturate((input.height + 1.0) * 0.5); return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1); }\nVSOut VSMain(VSIn input) {
+struct BGOut { float4 position : SV_POSITION; float height : TEXCOORD0; };
+BGOut VSBackground(uint id : SV_VertexID) {
+ BGOut o; float2 p = id == 0 ? float2(-1,1) : (id == 1 ? float2(3,1) : float2(-1,-3)); o.position = float4(p,0.999,1); o.height = p.y; return o;
+}
+float4 PSBackground(BGOut input) : SV_TARGET { float t = saturate((input.height + 1.0) * 0.5); return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1); }
+VSOut VSMain(VSIn input) {
  VSOut output;
  float4 wp = mul(float4(input.position, 1.0), world);
  output.position = mul(wp, view_projection);
@@ -46,7 +51,9 @@ bool RendererDx11::initialize(ID3D11Device* device, ID3D11DeviceContext* context
  hr = D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "PSMain", "ps_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &ps, &errors);
  if (FAILED(hr)) return false;
  if (FAILED(device_->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &vertex_shader_))) return false;
- if (FAILED(device_->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &pixel_shader_))) return false;\n if (FAILED(device_->CreateVertexShader(bg_vs->GetBufferPointer(), bg_vs->GetBufferSize(), nullptr, &background_vertex_shader_))) return false;\n if (FAILED(device_->CreatePixelShader(bg_ps->GetBufferPointer(), bg_ps->GetBufferSize(), nullptr, &background_pixel_shader_))) return false;
+ if (FAILED(device_->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &pixel_shader_))) return false;
+ if (FAILED(device_->CreateVertexShader(bg_vs->GetBufferPointer(), bg_vs->GetBufferSize(), nullptr, &background_vertex_shader_))) return false;
+ if (FAILED(device_->CreatePixelShader(bg_ps->GetBufferPointer(), bg_ps->GetBufferSize(), nullptr, &background_pixel_shader_))) return false;
  const D3D11_INPUT_ELEMENT_DESC layout[] = {
   {"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,D3D11_INPUT_PER_VERTEX_DATA,0},
   {"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D11_INPUT_PER_VERTEX_DATA,0},
@@ -127,7 +134,12 @@ bool RendererDx11::load_vfs_texture(const Vfs& vfs) {
  }
  return false;
 }
-void RendererDx11::resize(UINT width, UINT height) {\n release(depth_view_); release(depth_texture_);\n if (!device_ || !width || !height) return;\n D3D11_TEXTURE2D_DESC desc{}; desc.Width=width; desc.Height=height; desc.MipLevels=1; desc.ArraySize=1; desc.Format=DXGI_FORMAT_D24_UNORM_S8_UINT; desc.SampleDesc.Count=1; desc.Usage=D3D11_USAGE_DEFAULT; desc.BindFlags=D3D11_BIND_DEPTH_STENCIL;\n if (SUCCEEDED(device_->CreateTexture2D(&desc,nullptr,&depth_texture_))) device_->CreateDepthStencilView(depth_texture_,nullptr,&depth_view_);\n}
+void RendererDx11::resize(UINT width, UINT height) {
+ release(depth_view_); release(depth_texture_);
+ if (!device_ || !width || !height) return;
+ D3D11_TEXTURE2D_DESC desc{}; desc.Width=width; desc.Height=height; desc.MipLevels=1; desc.ArraySize=1; desc.Format=DXGI_FORMAT_D24_UNORM_S8_UINT; desc.SampleDesc.Count=1; desc.Usage=D3D11_USAGE_DEFAULT; desc.BindFlags=D3D11_BIND_DEPTH_STENCIL;
+ if (SUCCEEDED(device_->CreateTexture2D(&desc,nullptr,&depth_texture_))) device_->CreateDepthStencilView(depth_texture_,nullptr,&depth_view_);
+}
 void RendererDx11::reset_camera() { yaw_=0.7f; pitch_=0.35f; distance_=7.0f; dragging_=false; }
 void RendererDx11::mouse_wheel(short delta) { distance_=std::clamp(distance_-static_cast<float>(delta)/120.0f*0.7f,2.0f,30.0f); }
 void RendererDx11::update_input(HWND window,float dt,bool active) {
@@ -146,8 +158,13 @@ void RendererDx11::update_input(HWND window,float dt,bool active) {
  if (GetAsyncKeyState('E')&0x8000) distance_=std::clamp(distance_+speed*2,2.0f,30.0f);
  if ((GetAsyncKeyState('R')&1)!=0) reset_camera();
 }
-void RendererDx11::render(UINT width,UINT height,float dt) {
- if (!device_||!context_||!width||!height) return;
+void RendererDx11::render(ID3D11RenderTargetView* target,UINT width,UINT height,float dt) {
+ if (!device_||!context_||!target||!width||!height) return;
+ context_->OMSetRenderTargets(1,&target,depth_view_);
+ context_->ClearDepthStencilView(depth_view_,D3D11_CLEAR_DEPTH|D3D11_CLEAR_STENCIL,1.0f,0);
+ context_->IASetInputLayout(nullptr); context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+ context_->VSSetShader(background_vertex_shader_,nullptr,0); context_->PSSetShader(background_pixel_shader_,nullptr,0);
+ context_->OMSetDepthStencilState(nullptr,0); context_->Draw(3,0);
  frame_ms_=dt*1000.0f; fps_=dt>0?1.0f/dt:0.0f;
  const float aspect=static_cast<float>(width)/static_cast<float>(height);
  XMVECTOR eye=XMVectorSet(distance_*std::cos(pitch_)*std::sin(yaw_),distance_*std::sin(pitch_),distance_*std::cos(pitch_)*std::cos(yaw_),1);
@@ -167,7 +184,7 @@ void RendererDx11::shutdown() {
  release_texture(); release(vertex_shader_); release(pixel_shader_); release(background_vertex_shader_); release(background_pixel_shader_); release(input_layout_);
  release(constants_); release(mesh_vertices_); release(mesh_indices_);
  release(grid_vertices_); release(grid_indices_); release(sampler_);
- release(solid_state_); release(wire_state_); release(depth_state_); release(depth_view_); release(depth_texture_);
+ release(solid_state_); release(wire_state_); release(depth_state_); release(depth_view_); release(depth_texture_); release(depth_view_); release(depth_texture_);
  if (context_) { context_->Release(); context_=nullptr; } if (device_) { device_->Release(); device_=nullptr; }
 }
 }
