@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <cstdlib>
 
 #pragma comment(lib, "Comdlg32.lib")
 
@@ -78,8 +79,8 @@ fs::path detect_pcsx2() {
  wchar_t found[32768]{};
  if(SearchPathW(nullptr,L"pcsx2-qt.exe",nullptr,32768,found,nullptr)>0) return found;
  std::vector<fs::path> candidates;
- if(const wchar_t* pf=std::getenv("ProgramFiles")) candidates.emplace_back(fs::path(pf)/L"PCSX2"/L"pcsx2-qt.exe");
- if(const wchar_t* la=std::getenv("LOCALAPPDATA")) candidates.emplace_back(fs::path(la)/L"Programs"/L"PCSX2"/L"pcsx2-qt.exe");
+ if(const wchar_t* pf=_wgetenv(L"ProgramFiles")) candidates.emplace_back(fs::path(pf)/L"PCSX2"/L"pcsx2-qt.exe");
+ if(const wchar_t* la=_wgetenv(L"LOCALAPPDATA")) candidates.emplace_back(fs::path(la)/L"Programs"/L"PCSX2"/L"pcsx2-qt.exe");
  for(const auto& p:candidates) if(fs::is_regular_file(p)) return p;
  return {};
 }
@@ -181,11 +182,15 @@ void layout(HWND w) {
 }
 LRESULT CALLBACK wndproc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
  switch(msg) {
- case WM_CREATE: layout(w); return 0;
+ case WM_CREATE: layout(w); RegisterHotKey(w,1,MOD_NOREPEAT,VK_ESCAPE); RegisterHotKey(w,2,MOD_NOREPEAT,VK_F11); return 0;
  case WM_COMMAND:
   if(LOWORD(wp)==ID_CHANGE_ISO) { if(choose_iso()) {refresh();launch_game();} }
   else if(LOWORD(wp)==ID_CHANGE_PC) { if(choose_pcsx2()) refresh(); }
   else if(LOWORD(wp)==ID_LAUNCH) launch_game();
+  return 0;
+ case WM_HOTKEY:
+  if(wp==1) {set_menu(!g_menuOpen);return 0;}
+  if(wp==2) { SendMessageW(w,WM_KEYDOWN,VK_F11,0); return 0; }
   return 0;
  case WM_KEYDOWN:
   if(wp==VK_ESCAPE) {set_menu(!g_menuOpen);return 0;}
@@ -208,7 +213,7 @@ LRESULT CALLBACK wndproc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
   }
   return 0;
  case WM_CLOSE: DestroyWindow(w); return 0;
- case WM_DESTROY: PostQuitMessage(0); return 0;
+ case WM_DESTROY: UnregisterHotKey(w,1); UnregisterHotKey(w,2); PostQuitMessage(0); return 0;
  }
  return DefWindowProcW(w,msg,wp,lp);
 }
