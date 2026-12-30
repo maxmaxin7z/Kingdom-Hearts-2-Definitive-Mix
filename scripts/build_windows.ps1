@@ -12,6 +12,9 @@ if($Clean) {
  $old=Join-Path $dist "kh2dm-Setup.exe"; if(Test-Path $old){Remove-Item $old -Force}
 }
 @($bin,(Join-Path $bin "config"),(Join-Path $bin "mods"),(Join-Path $bin "kosmetics"),(Join-Path $bin "voices_en"),(Join-Path $bin "cache"),(Join-Path $bin "logs")) | ForEach-Object { New-Item -ItemType Directory -Force -Path $_ | Out-Null }
+$offsetTemplate=Join-Path $root "config\addresses_slus_21005.ini"
+$offsetTarget=Join-Path $bin "config\addresses_slus_21005.ini"
+if((Test-Path $offsetTemplate) -and -not(Test-Path $offsetTarget)){ Copy-Item $offsetTemplate $offsetTarget -Force }
 cmake -S $root -B $build -A x64 -DCMAKE_BUILD_TYPE=$Configuration -DBUILD_TESTING=ON
 if($LASTEXITCODE -ne 0){throw "CMake configure failed: $LASTEXITCODE"}
 cmake --build $build --config $Configuration --parallel
