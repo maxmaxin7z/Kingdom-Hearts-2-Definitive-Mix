@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <fstream>
 #include <array>
+#include <limits>
 namespace kh2dm {
 namespace {
 uint32_t get32(std::istream& in){uint32_t v=0;for(int i=0;i<4;i++){int c=in.get();if(c<0)return 0;v|=uint32_t(static_cast<uint8_t>(c))<<(i*8);}return v;}
