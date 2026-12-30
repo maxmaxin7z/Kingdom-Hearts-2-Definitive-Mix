@@ -61,7 +61,16 @@ bool serial_in_iso(const fs::path& path,std::string& found) {
   std::copy(carry.begin(),carry.end(),data.begin());
   std::string_view view(data.data(),carry.size()+got);
   for(auto serial:kh2dm::allowed_serials) {
-   if(view.find(serial)!=std::string_view::npos) { found=std::string(serial); return true; }
+   // PS2 SYSTEM.CNF stores the disc ID as e.g. SLUS_210.05;
+   // convert that on-disc form back to the public SLUS-21005 serial.
+   std::string discId(serial.substr(0,4));
+   discId.push_back('_');
+   discId.append(serial.substr(5,3));
+   discId.push_back('.');
+   discId.append(serial.substr(8,2));
+   if(view.find(serial)!=std::string_view::npos || view.find(discId)!=std::string_view::npos) {
+    found=std::string(serial); return true;
+   }
   }
   size_t keep=std::min<size_t>(32,view.size());
   carry.assign(view.substr(view.size()-keep));
