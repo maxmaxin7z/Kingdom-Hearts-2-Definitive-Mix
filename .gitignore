@@ -1,0 +1,14 @@
+build/
+dist/
+cache/
+logs/
+*.iso
+*.bin
+*.cue
+*.exe
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
