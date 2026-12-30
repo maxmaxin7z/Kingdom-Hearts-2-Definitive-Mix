@@ -1,6 +1,7 @@
 #include "kh2dm_core.hpp"
 #include "vfs.hpp"
 #include "kh2_idx.hpp"
+#include "run_variants.hpp"
 #include <cassert>
 #include <chrono>
 #include <filesystem>
@@ -15,6 +16,41 @@ int main() {
  assert(is_allowed_serial("SLES-54233")); assert(is_allowed_serial("SLES-54234"));
  assert(!is_allowed_serial("SLUS-00000")); assert(!is_allowed_serial(""));
  auto root=std::filesystem::temp_directory_path()/"kh2dm-smoke-test";
+ auto variantsPath=root/"config"/"kh2dm.ini";
+ RunVariants defaults;
+ assert(defaults.character==CharacterMode::StandardSora);
+ assert(defaults.form==FormLock::Normal);
+ assert(!defaults.roxasMagicReplacement && !defaults.dualWield && !defaults.noCutscenes);
+ assert(save_run_variants(variantsPath,defaults));
+ RunVariants loaded;
+ assert(load_run_variants(variantsPath,loaded));
+ assert(loaded.character==CharacterMode::StandardSora && loaded.form==FormLock::Normal);
+ assert(!loaded.roxasMagicReplacement && !loaded.antiSelectable && !loaded.unlockAllWorlds);
+ loaded.character=CharacterMode::RoxasOnly;
+ loaded.form=FormLock::FinalOnly;
+ loaded.roxasMagicReplacement=true;
+ loaded.strengthMultiplier=2.5f;
+ loaded.defenseMultiplier=1.75f;
+ loaded.driveGaugeFull=true;
+ loaded.preventFormRevert=true;
+ loaded.dualWield=true;
+ loaded.antiSelectable=true;
+ loaded.antiBuffed=true;
+ loaded.antiAttackMultiplier=3.0f;
+ loaded.antiDefenseMultiplier=2.0f;
+ loaded.antiDurationMultiplier=1.5f;
+ loaded.antiAllowChestsItems=true;
+ loaded.antiAllowReactionCommands=true;
+ loaded.noCutscenes=true;
+ loaded.unlockAllWorlds=true;
+ assert(save_run_variants(variantsPath,loaded));
+ RunVariants restored;
+ assert(load_run_variants(variantsPath,restored));
+ assert(restored.character==CharacterMode::RoxasOnly && restored.form==FormLock::FinalOnly);
+ assert(restored.roxasMagicReplacement && restored.strengthMultiplier>2.49f && restored.defenseMultiplier>1.74f);
+ assert(restored.driveGaugeFull && restored.preventFormRevert && restored.dualWield);
+ assert(restored.antiSelectable && restored.antiBuffed && restored.antiAllowChestsItems && restored.antiAllowReactionCommands);
+ assert(restored.noCutscenes && restored.unlockAllWorlds);
  auto configPath=root/"config"/"kh2dm.ini"; assert(!read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,true)); assert(read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,false)); assert(!read_skip_prologue(configPath));
  std::filesystem::remove_all(root); std::filesystem::create_directories(root/"mods"); std::filesystem::create_directories(root/"kosmetics");
  std::ofstream(root/"mods"/"sample.txt")<<"mod"; std::ofstream(root/"kosmetics"/"sample.txt")<<"kosmetic";
