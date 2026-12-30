@@ -52,7 +52,8 @@ struct AddressValidation { bool allowed=false; std::string reason; std::uint32_t
 class AddressRegistry { public: bool load(const std::filesystem::path&,std::string&); bool save(const std::filesystem::path&,std::string&) const; bool upsert(AddressEntry,std::string&); const std::vector<AddressEntry>& entries() const{return entries_;} const AddressEntry* find(std::string_view) const; AddressValidation validate(std::string_view,const RevisionInfo&) const; AddressValidation validate(const AddressEntry&,const RevisionInfo&) const; AddressValidation validate(const AddressEntry&,const RevisionInfo&,std::span<const std::byte> ram) const; private: std::vector<AddressEntry> entries_; };
 enum class ScanType { ExactValue,Increased,Decreased,Changed,Unchanged };
 struct ScanResult { std::uint32_t address=0,value=0; };
-std::vector<ScanResult> scan_memory(std::span<const std::byte>,std::span<const std::byte>,std::size_t,ScanType,std::uint32_t exact_value=0);\nstd::vector<ScanResult> scan_memory(std::span<const std::byte>,std::span<const std::byte>,ExpectedType,ScanType,float exact_value=0.0f);
+std::vector<ScanResult> scan_memory(std::span<const std::byte>,std::span<const std::byte>,std::size_t,ScanType,std::uint32_t exact_value=0);
+std::vector<ScanResult> scan_memory(std::span<const std::byte>,std::span<const std::byte>,ExpectedType,ScanType,float exact_value=0.0f);
 bool read_ram(std::span<const std::byte>,std::uint32_t,std::span<std::byte>);
 bool write_ram(std::span<std::byte>,std::uint32_t,std::span<const std::byte>,bool,const AddressValidation&);
 SupportState address_support_state(const AddressRegistry&,std::string_view,const RevisionInfo&);
