@@ -45,13 +45,16 @@ void render_menu(){
  if(ImGui::Begin("KH2DM MENU",&menuOpen)){
   ImGui::Text("Active disc serial: %s",serial.empty()?"Unknown":serial.c_str());
   ImGui::Text("Archive: %s",narrow(cache.wstring()).c_str());
-  ImGui::Text("Mounted entries: %zu",vfs?vfs->list_entries().size():0);\n  ImGui::Text("New Save Start: %s",runtimeState.skip_prologue?"Sora (Skip Prologue)":"Roxas (Play Prologue)");
+  ImGui::Text("Mounted entries: %zu",vfs?vfs->list_entries().size():0);
+  ImGui::Text("New Save Start: %s",runtimeState.skip_prologue?"Sora (Skip Prologue)":"Roxas (Play Prologue)");
   ImGui::Separator();ImGui::TextUnformatted("Mounted VFS / Asset Browser");
   ImGui::TextDisabled("Priority: kosmetics/ > mods/ > voices_en/ > cache/");
   if(ImGui::BeginChild("assets",ImVec2(0,300),true)){
    if(vfs)for(const auto& item:vfs->list_entries()){auto resolved=vfs->resolve(item);const char* layer=resolved?(resolved->packed?"cache/":(resolved->source.string().find("kosmetics")!=std::string::npos?"kosmetics/":resolved->source.string().find("mods")!=std::string::npos?"mods/":"voices_en/")):"unresolved";ImGui::BulletText("%s  [%s]",item.c_str(),layer);}
   }ImGui::EndChild();
-  if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");\n  if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){ImGui::TextWrapped("Skipping the prologue starts directly when you first take control of Sora.");\n   if(ImGui::Button("Yes, Skip Prologue")){runtimeState.skip_prologue=true;kh2dm::write_skip_prologue(config/"kh2dm.ini",true);save_settings();ImGui::CloseCurrentPopup();}\n   ImGui::SameLine();if(ImGui::Button("No, Play Prologue")){runtimeState.skip_prologue=false;kh2dm::write_skip_prologue(config/"kh2dm.ini",false);save_settings();ImGui::CloseCurrentPopup();}\n   if(ImGui::Button("Cancel"))ImGui::CloseCurrentPopup();ImGui::EndPopup();}\n  if(ImGui::Button("Import / Rebuild ISO Cache")){if(import_iso()){vfs=std::make_unique<kh2dm::Vfs>(root);relaunch_notice();}}
+  if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");
+  if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){ImGui::TextWrapped("Skipping the prologue starts directly when you first take control of Sora.");
+   if(ImGui::Button("Yes, Skip Prologue")){runtimeState.skip_prologue=true;kh2dm::write_skip_prologue(config/"kh2dm.ini",true);save_settings();ImGui::CloseCurrentPopup();}\n   ImGui::SameLine();if(ImGui::Button("No, Play Prologue")){runtimeState.skip_prologue=false;kh2dm::write_skip_prologue(config/"kh2dm.ini",false);save_settings();ImGui::CloseCurrentPopup();}\n   if(ImGui::Button("Cancel"))ImGui::CloseCurrentPopup();ImGui::EndPopup();}\n  if(ImGui::Button("Import / Rebuild ISO Cache")){if(import_iso()){vfs=std::make_unique<kh2dm::Vfs>(root);relaunch_notice();}}
   ImGui::SameLine();if(ImGui::Button("Open Data Folder"))open_folder(root);
   if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");ImGui::SameLine();if(ImGui::Button("Close Menu"))menuOpen=false;
   if(ImGui::Button("Quit")){running=false;PostQuitMessage(0);}
@@ -70,7 +73,8 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
  IMGUI_CHECKVERSION();ImGui::CreateContext();ImGui::StyleColorsDark();ImGui_ImplWin32_Init(window);ImGui_ImplDX11_Init(device,context);
  std::ifstream in(config/"kh2dm.ini");std::string line;while(std::getline(in,line)){auto p=line.find('=');if(p!=std::string::npos&&line.substr(0,p)=="disc_serial")serial=line.substr(p+1);}
  if(!fs::is_regular_file(cache)){if(import_iso())relaunch_notice();else menuOpen=true;}else{vfs=std::make_unique<kh2dm::Vfs>(root);if(vfs->packed_entries().empty())log_error("Existing KH2 cache archive is invalid.");}
- runtimeState.skip_prologue=kh2dm::read_skip_prologue(config/"kh2dm.ini");\n MSG msg{};while(running){while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;break;}TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;
+ runtimeState.skip_prologue=kh2dm::read_skip_prologue(config/"kh2dm.ini");
+ MSG msg{};while(running){while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;break;}TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;
   ImGui_ImplDX11_NewFrame();ImGui_ImplWin32_NewFrame();ImGui::NewFrame();
   ImGui::SetNextWindowPos(ImVec2(0,0),ImGuiCond_Always);ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize,ImGuiCond_Always);
   ImGui::Begin("KH2DM Viewport",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoInputs);ImGui::TextUnformatted("KH2DM native render viewport");ImGui::End();
