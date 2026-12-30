@@ -2,17 +2,17 @@ name: Windows Release
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
 permissions:
   contents: read
 jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - name: Check out main
+      - name: Check out triggering branch
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
       - name: Install Inno Setup 6
         run: choco install innosetup -y --no-progress
       - name: Build portable executable and installer
