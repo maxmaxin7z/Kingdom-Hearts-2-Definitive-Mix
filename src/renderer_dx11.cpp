@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <sstream>
+#include <iterator>
 #include <array>
 #include <wrl/client.h>
 using Microsoft::WRL::ComPtr;
@@ -83,7 +85,7 @@ bool RendererDx11::initialize(ID3D11Device* device, ID3D11DeviceContext* context
   checker[p]=light?190:55; checker[p+1]=light?145:75; checker[p+2]=light?95:125; checker[p+3]=255;
  }
  if (!create_texture(checker,64,64)) return false;
- if (vfs) load_vfs_texture(*vfs);
+ if (vfs) { load_vfs_mesh(*vfs); load_vfs_texture(*vfs); }
  return true;
 }
 bool RendererDx11::create_geometry() {
@@ -115,6 +117,69 @@ bool RendererDx11::create_geometry() {
  return true;
 }
 void RendererDx11::release_texture() { release(texture_view_); release(texture_); }
+bool RendererDx11::load_vfs_mesh(const Vfs& vfs) {
+ auto file=vfs.read_file("viewport.obj",8u*1024u*1024u);
+ if (!file) return false;
+ std::string source(file->first.begin(),file->first.end());
+ std::vector<XMFLOAT3> positions,normals;
+ std::vector<XMFLOAT2> uvs;
+ std::vector<Vertex> vertices;
+ std::vector<UINT> indices;
+ auto index_of=[](int value,std::size_t count)->std::size_t {
+  if (value>0) return static_cast<std::size_t>(value-1);
+  if (value<0) return count-static_cast<std::size_t>(-value);
+  return count;
+ };
+ std::istringstream input(source);
+ std::string line;
+ while (std::getline(input,line)) {
+  std::istringstream row(line);
+  std::string kind;
+  row>>kind;
+  if (kind=="v") {
+   XMFLOAT3 value{}; if (row>>value.x>>value.y>>value.z) positions.push_back(value);
+  } else if (kind=="vn") {
+   XMFLOAT3 value{}; if (row>>value.x>>value.y>>value.z) normals.push_back(value);
+  } else if (kind=="vt") {
+   XMFLOAT2 value{}; if (row>>value.x>>value.y) uvs.push_back(value);
+  } else if (kind=="f") {
+   std::vector<Vertex> face;
+   std::string token;
+   while (row>>token) {
+    std::istringstream fields(token);
+    std::string p,t,n;
+    std::getline(fields,p,'/'); std::getline(fields,t,'/'); std::getline(fields,n,'/');
+    try {
+     const auto pi=index_of(std::stoi(p),positions.size());
+     const auto ti=t.empty()?uvs.size():index_of(std::stoi(t),uvs.size());
+     const auto ni=n.empty()?normals.size():index_of(std::stoi(n),normals.size());
+     if (pi>=positions.size() || (!t.empty()&&ti>=uvs.size()) || (!n.empty()&&ni>=normals.size())) return false;
+     const XMFLOAT3 normal=n.empty()?XMFLOAT3{0,1,0}:normals[ni];
+     const XMFLOAT2 uv=t.empty()?XMFLOAT2{0,0}:uvs[ti];
+     face.push_back({positions[pi],normal,uv});
+    } catch (...) { return false; }
+   }
+   for (std::size_t i=1;i+1<face.size();++i) {
+    if (vertices.size()>300000) return false;
+    indices.push_back(static_cast<UINT>(vertices.size())); vertices.push_back(face[0]);
+    indices.push_back(static_cast<UINT>(vertices.size())); vertices.push_back(face[i]);
+    indices.push_back(static_cast<UINT>(vertices.size())); vertices.push_back(face[i+1]);
+   }
+  }
+ }
+ if (vertices.empty() || indices.empty()) return false;
+ D3D11_BUFFER_DESC desc{}; D3D11_SUBRESOURCE_DATA data{};
+ desc.Usage=D3D11_USAGE_DEFAULT; desc.BindFlags=D3D11_BIND_VERTEX_BUFFER;
+ desc.ByteWidth=static_cast<UINT>(vertices.size()*sizeof(Vertex)); data.pSysMem=vertices.data();
+ ID3D11Buffer* new_vertices=nullptr;
+ if (FAILED(device_->CreateBuffer(&desc,&data,&new_vertices))) return false;
+ desc.BindFlags=D3D11_BIND_INDEX_BUFFER; desc.ByteWidth=static_cast<UINT>(indices.size()*sizeof(UINT)); data.pSysMem=indices.data();
+ ID3D11Buffer* new_indices=nullptr;
+ if (FAILED(device_->CreateBuffer(&desc,&data,&new_indices))) { new_vertices->Release(); return false; }
+ release(mesh_vertices_); release(mesh_indices_);
+ mesh_vertices_=new_vertices; mesh_indices_=new_indices; mesh_index_count_=static_cast<UINT>(indices.size());
+ return true;
+}
 bool RendererDx11::create_texture(const std::vector<std::uint8_t>& rgba, UINT width, UINT height) {
  if (rgba.size()!=static_cast<size_t>(width)*height*4 || !width || !height) return false;
  release_texture(); D3D11_TEXTURE2D_DESC td{}; td.Width=width; td.Height=height; td.MipLevels=1; td.ArraySize=1; td.Format=DXGI_FORMAT_R8G8B8A8_UNORM; td.SampleDesc.Count=1; td.Usage=D3D11_USAGE_DEFAULT; td.BindFlags=D3D11_BIND_SHADER_RESOURCE;
