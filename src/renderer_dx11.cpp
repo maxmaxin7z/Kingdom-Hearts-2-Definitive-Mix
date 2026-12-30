@@ -32,7 +32,7 @@ float4 PSMain(VSOut input) : SV_TARGET {
  float4 texel = albedo.Sample(linear_sampler, input.uv);
  return float4(texel.rgb * diffuse, texel.a);
 })";
-void release(ID3D11DeviceChild*& p) { if (p) { p->Release(); p = nullptr; } }
+template<class T> void release(T*& p) { if (p) { p->Release(); p = nullptr; } }
 }
 RendererDx11::~RendererDx11() { shutdown(); }
 bool RendererDx11::initialize(ID3D11Device* device, ID3D11DeviceContext* context, const Vfs* vfs) {
@@ -101,7 +101,7 @@ bool RendererDx11::create_geometry() {
  if (FAILED(device_->CreateBuffer(&bd,&init,&grid_indices_))) return false; grid_index_count_=static_cast<UINT>(gi.size());
  return true;
 }
-void RendererDx11::release_texture() { release(reinterpret_cast<ID3D11DeviceChild*&>(texture_view_)); release(reinterpret_cast<ID3D11DeviceChild*&>(texture_)); }
+void RendererDx11::release_texture() { release(texture_view_); release(texture_); }
 bool RendererDx11::create_texture(const std::vector<std::uint8_t>& rgba, UINT width, UINT height) {
  if (rgba.size()!=static_cast<size_t>(width)*height*4 || !width || !height) return false;
  release_texture(); D3D11_TEXTURE2D_DESC td{}; td.Width=width; td.Height=height; td.MipLevels=1; td.ArraySize=1; td.Format=DXGI_FORMAT_R8G8B8A8_UNORM; td.SampleDesc.Count=1; td.Usage=D3D11_USAGE_DEFAULT; td.BindFlags=D3D11_BIND_SHADER_RESOURCE;
@@ -156,18 +156,18 @@ void RendererDx11::render(UINT width,UINT height,float dt) {
  XMMATRIX vp=XMMatrixMultiply(view,projection);
  Constants constants{}; XMStoreFloat4x4(&constants.world,XMMatrixTranspose(XMMatrixIdentity())); XMStoreFloat4x4(&constants.view_projection,XMMatrixTranspose(vp)); constants.light={-0.4f,-1.0f,-0.3f,0};
  context_->UpdateSubresource(constants_,0,nullptr,&constants,0,0);
- context_->IASetInputLayout(input_layout_); context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+ context_->IASetInputLayout(input_layout_); context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
  context_->VSSetShader(vertex_shader_,nullptr,0); context_->PSSetShader(pixel_shader_,nullptr,0); context_->VSSetConstantBuffers(0,1,&constants_); context_->PSSetConstantBuffers(0,1,&constants_);
  context_->PSSetShaderResources(0,1,&texture_view_); context_->PSSetSamplers(0,1,&sampler_); context_->OMSetDepthStencilState(depth_state_,0);
  const UINT stride=sizeof(Vertex),offset=0; ID3D11Buffer* vb=grid_vertices_; context_->IASetVertexBuffers(0,1,&vb,&stride,&offset); context_->IASetIndexBuffer(grid_indices_,DXGI_FORMAT_R32_UINT,0); context_->RSSetState(solid_state_); context_->DrawIndexed(grid_index_count_,0,0);
- vb=mesh_vertices_; context_->IASetVertexBuffers(0,1,&vb,&stride,&offset); context_->IASetIndexBuffer(mesh_indices_,DXGI_FORMAT_R32_UINT,0); context_->RSSetState(wireframe_?wire_state_:solid_state_); context_->DrawIndexed(mesh_index_count_,0,0);
+ vb=mesh_vertices_; context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST); context_->IASetVertexBuffers(0,1,&vb,&stride,&offset); context_->IASetIndexBuffer(mesh_indices_,DXGI_FORMAT_R32_UINT,0); context_->RSSetState(wireframe_?wire_state_:solid_state_); context_->DrawIndexed(mesh_index_count_,0,0);
  ID3D11ShaderResourceView* null_view=nullptr; context_->PSSetShaderResources(0,1,&null_view); context_->RSSetState(nullptr);
 }
 void RendererDx11::shutdown() {
- release_texture(); release(reinterpret_cast<ID3D11DeviceChild*&>(vertex_shader_)); release(reinterpret_cast<ID3D11DeviceChild*&>(pixel_shader_)); release(reinterpret_cast<ID3D11DeviceChild*&>(input_layout_));
- release(reinterpret_cast<ID3D11DeviceChild*&>(constants_)); release(reinterpret_cast<ID3D11DeviceChild*&>(mesh_vertices_)); release(reinterpret_cast<ID3D11DeviceChild*&>(mesh_indices_));
- release(reinterpret_cast<ID3D11DeviceChild*&>(grid_vertices_)); release(reinterpret_cast<ID3D11DeviceChild*&>(grid_indices_)); release(reinterpret_cast<ID3D11DeviceChild*&>(sampler_));
- release(reinterpret_cast<ID3D11DeviceChild*&>(solid_state_)); release(reinterpret_cast<ID3D11DeviceChild*&>(wire_state_)); release(reinterpret_cast<ID3D11DeviceChild*&>(depth_state_));
+ release_texture(); release(vertex_shader_); release(pixel_shader_); release(input_layout_);
+ release(constants_); release(mesh_vertices_); release(mesh_indices_);
+ release(grid_vertices_); release(grid_indices_); release(sampler_);
+ release(solid_state_); release(wire_state_); release(depth_state_);
  if (context_) { context_->Release(); context_=nullptr; } if (device_) { device_->Release(); device_=nullptr; }
 }
 }
