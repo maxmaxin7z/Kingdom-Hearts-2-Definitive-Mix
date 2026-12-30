@@ -8,7 +8,7 @@ bool parse_kh2_idx(IsoReader& iso,const IsoEntry& idx,uint64_t img_size,std::vec
  for(uint32_t pos=0;pos<idx.size;pos+=16){
   if(!iso.read_entry_bytes(idx,pos,rec.data(),rec.size()))return false;
   Kh2IdxEntry e{u32(rec.data()),u32(rec.data()+4),u32(rec.data()+8),u32(rec.data()+12)};
-  if(uint64_t(e.offset)>img_size||uint64_t(e.size)>img_size-uint64_t(e.offset))return false;
+  if(!kh2_idx_entry_in_bounds(e.offset,e.size,img_size))return false;
   out.push_back(e);
  }
  return true;
