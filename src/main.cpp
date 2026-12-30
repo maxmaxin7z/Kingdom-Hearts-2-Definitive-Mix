@@ -309,7 +309,7 @@ void render_menu(){
   kh2dm::end_menu_shell();
  }
  ImGui::End();
- kh2dm::render_menu_popouts(menuShell);
+ kh2dm::render_menu_popouts(menuShell,config/"kh2dm.ini");
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
