@@ -9,6 +9,7 @@
 int main() {
  using namespace kh2dm;
  assert(kh2_idx_entry_in_bounds(0,0,100)); assert(kh2_idx_entry_in_bounds(90,10,100)); assert(!kh2_idx_entry_in_bounds(91,10,100)); assert(!kh2_idx_entry_in_bounds(0,101,100));
+ assert(kh2_idx_stored_size(0)==2048); assert(kh2_idx_stored_size(3)==8192); assert(kh2_idx_is_compressed(0x4000)); assert(kh2_idx_is_streamed(0x8000)); assert(!kh2_idx_is_compressed(0x8000));
  assert(is_allowed_serial("SLUS-21005")); assert(is_allowed_serial("SLPM-66675"));
  assert(is_allowed_serial("SLES-54114")); assert(is_allowed_serial("SLES-54232"));
  assert(is_allowed_serial("SLES-54233")); assert(is_allowed_serial("SLES-54234"));
