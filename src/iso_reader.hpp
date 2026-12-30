@@ -21,6 +21,7 @@ public:
  std::optional<std::string> system_serial();
  bool read_file(const IsoEntry& entry,std::vector<uint8_t>& out);
  bool copy_file(const IsoEntry& entry,std::ostream& out);
+ bool read_entry_bytes(const IsoEntry& entry,uint32_t relative_offset,void* data,size_t size);
  bool read_range(uint32_t extent,uint32_t size,std::vector<uint8_t>& out);
  const std::filesystem::path& path() const noexcept { return path_; }
 };
