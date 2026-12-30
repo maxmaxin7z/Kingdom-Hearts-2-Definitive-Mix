@@ -9,10 +9,10 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - name: Check out triggering branch
+      - name: Check out exact triggering commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
       - name: Install Inno Setup 6
         run: choco install innosetup -y --no-progress
       - name: Build portable executable and installer
