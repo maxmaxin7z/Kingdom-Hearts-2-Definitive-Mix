@@ -267,8 +267,10 @@ void render_menu(){
    ImGui::TextWrapped("Status: %s",pineStatus.c_str());
    if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
    ImGui::Separator();ImGui::TextUnformatted("Capability Status");
-   const char* unsupported[]={"LibretroHost RAM/core hooks","SuperHeart","Hyper Enemies","10x boss HP","Delete File on Death","D-pad Keyblade swap","Cross-gear / magic overrides","Cosmetic live patches","Audio live patches","HUD live patches"};
+   const char* unsupported[]={"LibretroHost RAM/core hooks","SuperHeart","Hyper Enemies","10x boss HP","Delete File on Death","D-pad Keyblade swap","Cross-gear / magic overrides"};
    for(const char* item:unsupported){ImGui::BulletText("%s: Unsupported / Locked",item);if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("No verified implementation or game address exists in this repository. This control cannot affect gameplay.");ImGui::EndTooltip();}}
+   const char* configOnly[]={"Cosmetic live patches","Audio live patches","HUD live patches"};
+   for(const char* item:configOnly){ImGui::BulletText("%s: Config-Only",item);if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("Settings can be saved but are not applied to the live game.");ImGui::EndTooltip();}}
    ImGui::TextDisabled("PCSX2 Qt remains the external game runtime. PINE port 28011 and the VFS remain active.");
   }
   if(activeTab==3){
@@ -330,7 +332,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
  window=CreateWindowW(wc.lpszClassName,L"Kingdom Hearts II Definitive Mix",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1100,820,nullptr,nullptr,instance,nullptr);
  if(!window){CoUninitialize();return 1;}if(!init_d3d()){MessageBoxW(window,L"Direct3D 11 initialization failed.",L"KH2DM",MB_ICONERROR);DestroyWindow(window);CoUninitialize();return 1;}
  RegisterHotKey(window,1,MOD_NOREPEAT,VK_ESCAPE);RegisterHotKey(window,2,MOD_NOREPEAT,VK_F11);ShowWindow(window,show);UpdateWindow(window);
- IMGUI_CHECKVERSION();ImGui::CreateContext();ImGui::StyleColorsDark();ImGui_ImplWin32_Init(window);ImGui_ImplDX11_Init(device,context);
+ IMGUI_CHECKVERSION();ImGui::CreateContext();ImGui::GetIO().ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard;ImGui::StyleColorsDark();ImGui_ImplWin32_Init(window);ImGui_ImplDX11_Init(device,context);
  serial="SLUS-21005";
  if(!fs::is_regular_file(cache)){if(import_iso())launchStatus="ISO imported and cache built";}
  else{vfs=std::make_unique<kh2dm::Vfs>(root);if(vfs->packed_entries().empty())log_error("Existing KH2 cache archive is invalid.");refresh_mounted_entries();}
