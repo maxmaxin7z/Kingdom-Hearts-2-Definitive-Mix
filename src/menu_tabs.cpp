@@ -77,7 +77,8 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
  if(ImGui::Button(s.railCollapsed?">>":"Collapse",ImVec2(-1,0))){s.railCollapsed=!s.railCollapsed;changed=true;}
  const char* const* labels=settings;int count=4;if(s.activeTab==1){labels=enhancements;count=15;}else if(s.activeTab==2){labels=devtools;count=12;}else if(s.activeTab==3){labels=rando;count=4;}
  for(int i=0;i<count;i++){
-  const char* label=s.railCollapsed?"##collapsed":labels[i];
+  const std::string hiddenLabel="##rail_"+std::to_string(i);
+  const char* label=s.railCollapsed?hiddenLabel.c_str():labels[i];
   if(ImGui::Selectable(label,s.activeSubTab[s.activeTab]==i,0,ImVec2(-1,ImGui::GetTextLineHeightWithSpacing()+5))){s.activeSubTab[s.activeTab]=i;changed=true;}
   if(s.railCollapsed&&ImGui::IsItemHovered())ImGui::SetTooltip("%s",labels[i]);
  }
