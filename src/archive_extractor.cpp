@@ -34,7 +34,7 @@ bool extract_archive(IsoReader& iso,const std::filesystem::path& output,ExtractR
  auto record=[&](const char* name,uint64_t off,uint64_t size){std::string n(name);put32(out,static_cast<uint32_t>(n.size()));out.write(n.data(),static_cast<std::streamsize>(n.size()));put64(out,off);put64(out,size);};
  record("KH2.IMG",img_off,img->size);record("KH2.IDX",idx_off,idx->size);
  put32(out,static_cast<uint32_t>(entries.size()));
- for(const auto& e:entries){put32(out,e.hash);put32(out,e.offset);put32(out,e.size);put32(out,e.flags);}
+ for(const auto& e:entries){put32(out,e.hash32);out.put(static_cast<char>(e.hash16&255));out.put(static_cast<char>(e.hash16>>8));out.put(static_cast<char>(e.flags&255));out.put(static_cast<char>(e.flags>>8));put32(out,e.offset);put32(out,e.uncompressed_size);}
  if(!iso.copy_file(*img,out)||!iso.copy_file(*idx,out)){out.close();std::filesystem::remove(temp,ec);error="Streaming KH2 IMG/IDX into cache failed";return false;}
  out.close();if(!out){std::filesystem::remove(temp,ec);error="Writing cache archive failed";return false;}
  std::filesystem::remove(output,ec);ec.clear();std::filesystem::rename(temp,output,ec);
