@@ -28,7 +28,7 @@ bool extract_archive(IsoReader& iso,const std::filesystem::path& output,ExtractR
  if(!out){DWORD code=GetLastError();ec=std::error_code(errno,std::generic_category());std::ostringstream msg;msg<<"Cannot create cache archive '"<<temp.string()<<"' (Win32 "<<code<<", "<<ec.value()<<": "<<ec.message()<<")";error=msg.str();return false;}
  constexpr char magic[8]={'K','H','2','O','T','R','2','\0'};out.write(magic,8);put32(out,2);
  put32(out,static_cast<uint32_t>(serial->size()));out.write(serial->data(),static_cast<std::streamsize>(serial->size()));
- put32(out,2);uint64_t metadata_size=4+4+7+8+8+4+7+8+8+4+uint64_t(entries.size())*16;
+ put32(out,2);uint64_t metadata_size=4+7+8+8+4+7+8+8+4+uint64_t(entries.size())*16;
  uint64_t payload_start=static_cast<uint64_t>(out.tellp())+metadata_size;
  uint64_t img_off=payload_start,idx_off=img_off+img->size;
  auto record=[&](const char* name,uint64_t off,uint64_t size){std::string n(name);put32(out,static_cast<uint32_t>(n.size()));out.write(n.data(),static_cast<std::streamsize>(n.size()));put64(out,off);put64(out,size);};
