@@ -27,8 +27,14 @@ fs::path root,config,cache,isoPath;std::string serial;bool menuOpen=true,fullscr
 LONG_PTR oldStyle{};WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};std::unique_ptr<kh2dm::Vfs> vfs;kh2dm::RuntimeState runtimeState{};
 std::wstring widen(const std::string& s){if(s.empty())return {};int n=MultiByteToWideChar(CP_UTF8,0,s.c_str(),-1,nullptr,0);std::wstring o(n,L'\0');MultiByteToWideChar(CP_UTF8,0,s.c_str(),-1,o.data(),n);o.pop_back();return o;}
 std::string narrow(const std::wstring& s){if(s.empty())return {};int n=WideCharToMultiByte(CP_UTF8,0,s.c_str(),-1,nullptr,0,nullptr,nullptr);std::string o(n,'\0');WideCharToMultiByte(CP_UTF8,0,s.c_str(),-1,o.data(),n,nullptr,nullptr);o.pop_back();return o;}
-void log_error(const std::string& text){std::error_code ec;fs::create_directories(root/"logs",ec);std::ofstream out(root/"logs"/kh2dm::error_log_filename(std::chrono::system_clock::now()),std::ios::app);out<<text<<"\n";if(ec)out<<"Log directory error "<<ec.value()<<": "<<ec.message()<<"\n";}
-void save_settings(){std::error_code ec;fs::create_directories(config,ec);std::ofstream out(config/"kh2dm.ini",std::ios::trunc);out<<"iso_path="<<narrow(isoPath.wstring())<<"\ndisc_serial="<<serial<<"\narchive=cache/kh2.otr\nskip_prologue="<<(runtimeState.skip_prologue?"true":"false")<<"\n";}
+void log_error(const std::string& text){std::error_code ec;fs::create_directories(root/"logs",ec);std::ofstream out(root/"logs"/kh2dm::error_log_filename(std::chrono::system_clock::now()),std::ios::app);out<<text<<"
+";if(ec)out<<"Log directory error "<<ec.value()<<": "<<ec.message()<<"
+";}
+void save_settings(){std::error_code ec;fs::create_directories(config,ec);std::ofstream out(config/"kh2dm.ini",std::ios::trunc);out<<"iso_path="<<narrow(isoPath.wstring())<<"
+disc_serial="<<serial<<"
+archive=cache/kh2.otr
+skip_prologue="<<(runtimeState.skip_prologue?"true":"false")<<"
+";}
 fs::path pick_iso(){wchar_t file[32768]{};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=window;ofn.lpstrFilter=L"PlayStation 2 ISO (*.iso;*.bin)\0*.iso;*.bin\0All files\0*.*\0\0";ofn.lpstrFile=file;ofn.nMaxFile=32768;ofn.lpstrTitle=L"Select your legally obtained Kingdom Hearts II ISO";ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;return GetOpenFileNameW(&ofn)?fs::path(file):fs::path{};}
 void release_target(){if(target){target->Release();target=nullptr;}}
 void create_target(){ID3D11Texture2D* back=nullptr;if(SUCCEEDED(swap->GetBuffer(0,IID_PPV_ARGS(&back)))){device->CreateRenderTargetView(back,nullptr,&target);back->Release();}}
@@ -54,7 +60,10 @@ void render_menu(){
   }ImGui::EndChild();
   if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");
   if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){ImGui::TextWrapped("Skipping the prologue starts directly when you first take control of Sora.");
-   if(ImGui::Button("Yes, Skip Prologue")){runtimeState.skip_prologue=true;kh2dm::write_skip_prologue(config/"kh2dm.ini",true);save_settings();ImGui::CloseCurrentPopup();}\n   ImGui::SameLine();if(ImGui::Button("No, Play Prologue")){runtimeState.skip_prologue=false;kh2dm::write_skip_prologue(config/"kh2dm.ini",false);save_settings();ImGui::CloseCurrentPopup();}\n   if(ImGui::Button("Cancel"))ImGui::CloseCurrentPopup();ImGui::EndPopup();}\n  if(ImGui::Button("Import / Rebuild ISO Cache")){if(import_iso()){vfs=std::make_unique<kh2dm::Vfs>(root);relaunch_notice();}}
+   if(ImGui::Button("Yes, Skip Prologue")){runtimeState.skip_prologue=true;kh2dm::write_skip_prologue(config/"kh2dm.ini",true);save_settings();ImGui::CloseCurrentPopup();}
+   ImGui::SameLine();if(ImGui::Button("No, Play Prologue")){runtimeState.skip_prologue=false;kh2dm::write_skip_prologue(config/"kh2dm.ini",false);save_settings();ImGui::CloseCurrentPopup();}
+   if(ImGui::Button("Cancel"))ImGui::CloseCurrentPopup();ImGui::EndPopup();}
+  if(ImGui::Button("Import / Rebuild ISO Cache")){if(import_iso()){vfs=std::make_unique<kh2dm::Vfs>(root);relaunch_notice();}}
   ImGui::SameLine();if(ImGui::Button("Open Data Folder"))open_folder(root);
   if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");ImGui::SameLine();if(ImGui::Button("Close Menu"))menuOpen=false;
   if(ImGui::Button("Quit")){running=false;PostQuitMessage(0);}
