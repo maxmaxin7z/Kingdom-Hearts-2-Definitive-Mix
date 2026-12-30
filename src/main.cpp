@@ -210,7 +210,7 @@ void render_run_variants() {
 void render_menu(){
  ImGui::SetNextWindowSize(ImVec2(760,760),ImGuiCond_FirstUseEver);
  if(ImGui::Begin("KH2DM MENU",&menuOpen)){
-  if(!kh2dm::begin_menu_shell(menuShell,config/"kh2dm.ini")){kh2dm::end_menu_shell();ImGui::End();kh2dm::render_menu_popouts(menuShell);return;}
+  if(!kh2dm::begin_menu_shell(menuShell,config/"kh2dm.ini")){kh2dm::end_menu_shell();ImGui::End();kh2dm::render_menu_popouts(menuShell,config/"kh2dm.ini");return;}
   activeTab=menuShell.activeTab;
   if(activeTab==0 && menuShell.activeSubTab[0]!=1){
   ImGui::Text("Disc serial: %s",serial.empty()?"Unknown":serial.c_str());
@@ -266,13 +266,17 @@ void render_menu(){
    if(ImGui::Button("Reconnect PINE")){std::string error;if(pine.connect(runtimeConfig.pine_port,error))pineStatus="Connected to SLUS-21005";else pineStatus=error;}
    ImGui::TextWrapped("Status: %s",pineStatus.c_str());
    if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
+   ImGui::Separator();ImGui::TextUnformatted("Capability Status");
+   const char* unsupported[]={"LibretroHost RAM/core hooks","SuperHeart","Hyper Enemies","10x boss HP","Delete File on Death","D-pad Keyblade swap","Cross-gear / magic overrides","Cosmetic live patches","Audio live patches","HUD live patches"};
+   for(const char* item:unsupported){ImGui::BulletText("%s: Unsupported / Locked",item);if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("No verified implementation or game address exists in this repository. This control cannot affect gameplay.");ImGui::EndTooltip();}}
+   ImGui::TextDisabled("PCSX2 Qt remains the external game runtime. PINE port 28011 and the VFS remain active.");
   }
   if(activeTab==3){
    ImGui::TextUnformatted("Randomizer");
    ImGui::TextWrapped("Randomizer integration is not implemented in this build. This tab is reserved for seed settings, item pools, and spoiler controls.");
    ImGui::TextDisabled("No randomizer settings are applied to the game.");
   }
-  if(activeTab==0){
+  if(activeTab==0 && menuShell.activeSubTab[0]!=1){
   ImGui::Separator();
   if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");
   if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
