@@ -5,7 +5,8 @@
 #include <cctype>
 #include <fstream>
 #include <map>
-#include <string>\n#include <utility>
+#include <string>
+#include <utility>
 namespace kh2dm {
 namespace {
 std::map<std::string,std::string> read_values(const std::filesystem::path& p) {
