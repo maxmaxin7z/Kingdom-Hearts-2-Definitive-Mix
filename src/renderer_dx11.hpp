@@ -13,6 +13,10 @@ class RendererDx11 {
  ID3D11DeviceContext* context_{};
  ID3D11VertexShader* vertex_shader_{};
  ID3D11PixelShader* pixel_shader_{};
+ ID3D11VertexShader* background_vertex_shader_{};
+ ID3D11PixelShader* background_pixel_shader_{};
+ ID3D11Texture2D* depth_texture_{};
+ ID3D11DepthStencilView* depth_view_{};
  ID3D11InputLayout* input_layout_{};
  ID3D11Buffer* constants_{};
  ID3D11Buffer* mesh_vertices_{};
@@ -47,7 +51,7 @@ public:
  void resize(UINT width, UINT height);
  void update_input(HWND window, float delta_seconds, bool active);
  void mouse_wheel(short delta);
- void render(UINT width, UINT height, float delta_seconds);
+ void render(ID3D11RenderTargetView* target, UINT width, UINT height, float delta_seconds);
  void reset_camera();
  void set_wireframe(bool value) noexcept { wireframe_ = value; }
  bool wireframe() const noexcept { return wireframe_; }
