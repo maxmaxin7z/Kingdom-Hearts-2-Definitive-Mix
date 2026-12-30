@@ -4,7 +4,7 @@
 #include "run_variants.hpp"
 #include "menu_tabs.hpp"
 #include "kh2_addresses.hpp"
-#include <array>
+#include <array>\n#include <bit>
 #include <cassert>
 #include <chrono>
 #include <filesystem>
@@ -70,7 +70,7 @@ int main() {
  std::array<std::byte,4> readback{}; assert(read_ram(ram,0x10,readback)); assert(!read_ram(ram,0xFFF,readback)); std::array<std::byte,4> writeValue{std::byte{1},std::byte{2},std::byte{3},std::byte{4}}; auto direct=verified; direct.address=0x100; direct.pointer_chain.clear(); auto gate=reloaded.validate(direct,rev); assert(gate.allowed); assert(!write_ram(ram,0x100,writeValue,false,gate)); assert(write_ram(ram,0x100,writeValue,true,gate));
  verified.address=0x100; verified.size_bytes=4; registry.upsert(verified,registryError); assert(address_support_state(registry,"HP",rev)==SupportState::VerifiedActive);
 
- std::array<std::byte,8> before{},after{}; before[2]=std::byte{1}; after[2]=std::byte{2}; after[4]=std::byte{3}; auto exact=scan_memory(after,before,1,ScanType::ExactValue,2); assert(exact.size()==1&&exact[0].address==2); auto changed=scan_memory(after,before,1,ScanType::Changed); assert(changed.size()==2); auto increased=scan_memory(after,before,1,ScanType::Increased); assert(increased.size()==2);
+ std::array<std::byte,8> before{},after{}; before[2]=std::byte{1}; after[2]=std::byte{2}; after[4]=std::byte{3}; auto exact=scan_memory(after,before,1,ScanType::ExactValue,2); assert(exact.size()==1&&exact[0].address==2); auto changed=scan_memory(after,before,1,ScanType::Changed); assert(changed.size()==2); auto increased=scan_memory(after,before,1,ScanType::Increased); assert(increased.size()==2); float f0=1.0f,f1=2.0f; std::array<std::byte,4> fb{},fa{}; auto b0=std::bit_cast<std::uint32_t>(f0),b1=std::bit_cast<std::uint32_t>(f1); for(int j=0;j<4;++j){fb[j]=std::byte((b0>>(j*8))&255);fa[j]=std::byte((b1>>(j*8))&255);} auto floats=scan_memory(fa,fb,ExpectedType::Float,ScanType::Increased); assert(floats.size()==1&&floats[0].address==0);
  static_assert(addresses::slus_21005::addresses.hp.has_value()==false);
  static_assert(addresses::slus_21005::addresses.save_flags.has_value()==false);
  static_assert(capability_status.size()==25);
