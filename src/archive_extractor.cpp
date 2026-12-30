@@ -16,11 +16,8 @@ bool extract_archive(IsoReader& iso,const std::filesystem::path& output,ExtractR
  auto serial=iso.system_serial();if(!serial){error="SYSTEM.CNF missing or unsupported serial";return false;}
  auto img=iso.find("KH2.IMG"),idx=iso.find("KH2.IDX");
  if(!img||!idx){error="KH2.IMG or KH2.IDX not found in ISO directory tree";return false;}
- std::vector<uint8_t> idx_bytes;if(!iso.read_file(*idx,idx_bytes)){error="Cannot read KH2.IDX";return false;}
- std::string idx_string(reinterpret_cast<const char*>(idx_bytes.data()),idx_bytes.size());
- std::istringstream idx_stream(idx_string,std::ios::binary);
  std::vector<Kh2IdxEntry> entries;
- if(!parse_kh2_idx(idx_stream,img->size,entries)){error="KH2.IDX has an invalid or unsupported 16-byte entry table";return false;}
+ if(!parse_kh2_idx(iso,*idx,img->size,entries)){error="KH2.IDX has an invalid or unsupported 16-byte entry table";return false;}
  std::error_code ec;const auto parent=output.parent_path();
  if(!parent.empty()){
   std::filesystem::create_directories(parent,ec);
