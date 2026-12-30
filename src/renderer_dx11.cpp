@@ -16,7 +16,7 @@ constexpr char shader_source[] = R"(
 cbuffer Scene : register(b0) { float4x4 world; float4x4 view_projection; float4 light; };
 struct VSIn { float3 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
 struct VSOut { float4 position : SV_POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
-VSOut VSMain(VSIn input) {
+struct BGOut { float4 position : SV_POSITION; float height : TEXCOORD0; };\nBGOut VSBackground(uint id : SV_VertexID) {\n BGOut o; float2 p = id == 0 ? float2(-1,1) : (id == 1 ? float2(3,1) : float2(-1,-3)); o.position = float4(p,0.999,1); o.height = p.y; return o;\n}\nfloat4 PSBackground(BGOut input) : SV_TARGET { float t = saturate((input.height + 1.0) * 0.5); return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1); }\nVSOut VSMain(VSIn input) {
  VSOut output;
  float4 wp = mul(float4(input.position, 1.0), world);
  output.position = mul(wp, view_projection);
@@ -46,7 +46,7 @@ bool RendererDx11::initialize(ID3D11Device* device, ID3D11DeviceContext* context
  hr = D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "PSMain", "ps_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &ps, &errors);
  if (FAILED(hr)) return false;
  if (FAILED(device_->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &vertex_shader_))) return false;
- if (FAILED(device_->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &pixel_shader_))) return false;
+ if (FAILED(device_->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &pixel_shader_))) return false;\n if (FAILED(device_->CreateVertexShader(bg_vs->GetBufferPointer(), bg_vs->GetBufferSize(), nullptr, &background_vertex_shader_))) return false;\n if (FAILED(device_->CreatePixelShader(bg_ps->GetBufferPointer(), bg_ps->GetBufferSize(), nullptr, &background_pixel_shader_))) return false;
  const D3D11_INPUT_ELEMENT_DESC layout[] = {
   {"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,D3D11_INPUT_PER_VERTEX_DATA,0},
   {"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D11_INPUT_PER_VERTEX_DATA,0},
@@ -127,7 +127,7 @@ bool RendererDx11::load_vfs_texture(const Vfs& vfs) {
  }
  return false;
 }
-void RendererDx11::resize(UINT, UINT) {}
+void RendererDx11::resize(UINT width, UINT height) {\n release(depth_view_); release(depth_texture_);\n if (!device_ || !width || !height) return;\n D3D11_TEXTURE2D_DESC desc{}; desc.Width=width; desc.Height=height; desc.MipLevels=1; desc.ArraySize=1; desc.Format=DXGI_FORMAT_D24_UNORM_S8_UINT; desc.SampleDesc.Count=1; desc.Usage=D3D11_USAGE_DEFAULT; desc.BindFlags=D3D11_BIND_DEPTH_STENCIL;\n if (SUCCEEDED(device_->CreateTexture2D(&desc,nullptr,&depth_texture_))) device_->CreateDepthStencilView(depth_texture_,nullptr,&depth_view_);\n}
 void RendererDx11::reset_camera() { yaw_=0.7f; pitch_=0.35f; distance_=7.0f; dragging_=false; }
 void RendererDx11::mouse_wheel(short delta) { distance_=std::clamp(distance_-static_cast<float>(delta)/120.0f*0.7f,2.0f,30.0f); }
 void RendererDx11::update_input(HWND window,float dt,bool active) {
@@ -156,7 +156,7 @@ void RendererDx11::render(UINT width,UINT height,float dt) {
  XMMATRIX vp=XMMatrixMultiply(view,projection);
  Constants constants{}; XMStoreFloat4x4(&constants.world,XMMatrixTranspose(XMMatrixIdentity())); XMStoreFloat4x4(&constants.view_projection,XMMatrixTranspose(vp)); constants.light={-0.4f,-1.0f,-0.3f,0};
  context_->UpdateSubresource(constants_,0,nullptr,&constants,0,0);
- context_->IASetInputLayout(input_layout_); context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+ context_->IASetInputLayout(input_layout_); context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_LINELIST); context_->OMSetDepthStencilState(depth_state_,0);
  context_->VSSetShader(vertex_shader_,nullptr,0); context_->PSSetShader(pixel_shader_,nullptr,0); context_->VSSetConstantBuffers(0,1,&constants_); context_->PSSetConstantBuffers(0,1,&constants_);
  context_->PSSetShaderResources(0,1,&texture_view_); context_->PSSetSamplers(0,1,&sampler_); context_->OMSetDepthStencilState(depth_state_,0);
  const UINT stride=sizeof(Vertex),offset=0; ID3D11Buffer* vb=grid_vertices_; context_->IASetVertexBuffers(0,1,&vb,&stride,&offset); context_->IASetIndexBuffer(grid_indices_,DXGI_FORMAT_R32_UINT,0); context_->RSSetState(solid_state_); context_->DrawIndexed(grid_index_count_,0,0);
@@ -164,10 +164,10 @@ void RendererDx11::render(UINT width,UINT height,float dt) {
  ID3D11ShaderResourceView* null_view=nullptr; context_->PSSetShaderResources(0,1,&null_view); context_->RSSetState(nullptr);
 }
 void RendererDx11::shutdown() {
- release_texture(); release(vertex_shader_); release(pixel_shader_); release(input_layout_);
+ release_texture(); release(vertex_shader_); release(pixel_shader_); release(background_vertex_shader_); release(background_pixel_shader_); release(input_layout_);
  release(constants_); release(mesh_vertices_); release(mesh_indices_);
  release(grid_vertices_); release(grid_indices_); release(sampler_);
- release(solid_state_); release(wire_state_); release(depth_state_);
+ release(solid_state_); release(wire_state_); release(depth_state_); release(depth_view_); release(depth_texture_);
  if (context_) { context_->Release(); context_=nullptr; } if (device_) { device_->Release(); device_=nullptr; }
 }
 }
