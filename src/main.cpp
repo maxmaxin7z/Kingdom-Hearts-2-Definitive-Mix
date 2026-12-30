@@ -159,7 +159,7 @@ void render_menu(){
    ImGui::Separator();ImGui::Text("Selected: %s",selectedEntry.c_str());
    if(const auto* idx=selected_index_entry()){
     ImGui::Text("KH2.IDX hash32 0x%08X  hash16 0x%04X  flags 0x%04X",idx->hash32,idx->hash16,idx->flags);
-    ImGui::Text("Raw KH2.IMG offset: 0x%08X (%u)  Size: %u",idx->offset,idx->offset,idx->uncompressed_size);
+    ImGui::Text("Raw KH2.IMG offset: 0x%08X (%u)  Stored size: %llu",idx->source_offset,idx->source_offset,static_cast<unsigned long long>(idx->size));
     if(ImGui::Button("Read Raw ISO Slice (first 4 KiB)"))load_raw_slice();
    }else ImGui::TextDisabled("This entry is an override-only file and has no KH2.IDX slice.");
    ImGui::TextWrapped("%s",rawPreviewStatus.c_str());
@@ -187,6 +187,7 @@ void render_menu(){
   }
   ImGui::SameLine();if(ImGui::Button("Set PS2 Runtime EXE")){auto p=pick_runtime();if(!p.empty()){runtimeConfig.runtime_exe=fs::absolute(p);save_settings();}}
   ImGui::SameLine();if(ImGui::Button("Launch ISO")){
+   if(runtimeConfig.runtime_exe.empty()){auto picked=pick_runtime();if(!picked.empty())runtimeConfig.runtime_exe=fs::absolute(picked);}
    save_settings();std::string error;
    if(kh2dm::launch_game_runtime(runtimeConfig,root/"kosmetics",root/"mods",root/"voices_en",error))launchStatus="PS2 runtime launched";
    else{launchStatus=error;log_error(error);MessageBoxW(window,widen(error).c_str(),L"Launch failed",MB_ICONERROR);}
