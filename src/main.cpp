@@ -211,7 +211,7 @@ void render_menu(){
  if(ImGui::Begin("KH2DM MENU",&menuOpen,shellFlags)){
   if(!kh2dm::begin_menu_shell(menuShell,config/"kh2dm.ini")){ImGui::End();kh2dm::render_menu_popouts(menuShell,config/"kh2dm.ini");return;}
   activeTab=menuShell.activeTab;
-  if(activeTab==0 && menuShell.activeSubTab[0]!=1){
+  if(activeTab==0 && (menuShell.activeSubTab[0]==0 || menuShell.activeSubTab[0]==3)){
   ImGui::Text("Disc serial: %s",serial.empty()?"Unknown":serial.c_str());
   ImGui::Text("ISO: %s",runtimeConfig.iso_path.empty()?"Not configured":narrow(runtimeConfig.iso_path.wstring()).c_str());
   ImGui::Text("Index/cache: cache/kh2.otr");
@@ -255,8 +255,8 @@ void render_menu(){
    ImGui::NewLine();
   }
   }
-  if(activeTab==1 && menuShell.activeSubTab[1]!=2) render_run_variants();
-  if(activeTab==2){
+  if(activeTab==1 && menuShell.activeSubTab[1]<2) render_run_variants();
+  if(activeTab==2 && menuShell.activeSubTab[2]==0){
    ImGui::TextUnformatted("Developer Tools");
    ImGui::Text("PINE: %s",pine.connected()?"Connected":"Disconnected");
    ImGui::Text("Target serial: %s",serial.c_str());
@@ -267,8 +267,14 @@ void render_menu(){
    if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
    ImGui::Separator();ImGui::TextUnformatted("Capability Status");
    for(const auto& capability:kh2dm::capability_status){
-    const bool locked=capability.state==kh2dm::SupportState::UnsupportedLocked;
-    ImGui::BulletText("%.*s: %s",static_cast<int>(capability.name.size()),capability.name.data(),locked?"Unsupported / Locked":"Config-Only");
+    const char* state="Unsupported / Locked";
+    switch(capability.state){
+     case kh2dm::SupportState::VerifiedActive: state="Verified Active"; break;
+     case kh2dm::SupportState::ConfigOnly: state="Config-Only"; break;
+     case kh2dm::SupportState::DegradedFallback: state="Degraded / Fallback"; break;
+     case kh2dm::SupportState::UnsupportedLocked: state="Unsupported / Locked"; break;
+    }
+    ImGui::BulletText("%.*s: %s",static_cast<int>(capability.name.size()),capability.name.data(),state);
     if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::Text("%.*s",static_cast<int>(capability.reason.size()),capability.reason.data());ImGui::EndTooltip();}
    }
    ImGui::TextDisabled("PCSX2 Qt remains the external game runtime. PINE port 28011 and the VFS remain active.");
