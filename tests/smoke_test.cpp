@@ -65,10 +65,10 @@ int main() {
  RevisionInfo rev{"SLUS-21005",0x12345678,0x1000}; assert(!reloaded.validate("HP",rev).allowed);
  auto verified=candidate; verified.verified=true; verified.address=0x100; verified.game_crc=0x12345678; assert(reloaded.validate(verified,rev).allowed);
  verified.game_serial="SLES-00000"; assert(!reloaded.validate(verified,rev).allowed); verified.game_serial="SLUS-21005"; verified.game_crc=0x87654321; assert(!reloaded.validate(verified,rev).allowed); verified.game_crc=0x12345678; verified.address=0xFFF; verified.size_bytes=4; assert(!reloaded.validate(verified,rev).allowed);
- auto invalidPath=root/"config"/"invalid_offsets.ini"; {std::ofstream bad(invalidPath);bad<<"[DUP]\\naddress=0x10\\n[DUP]\\naddress=0x20\\n";} AddressRegistry invalidRegistry; assert(!invalidRegistry.load(invalidPath,registryError));
+ auto invalidPath=root/"config"/"invalid_offsets.ini"; {std::ofstream bad(invalidPath);bad<<"[DUP]"<<'\n'<<"address=0x10"<<'\n'<<"[DUP]"<<'\n'<<"address=0x20"<<'\n';} AddressRegistry invalidRegistry; assert(!invalidRegistry.load(invalidPath,registryError));
  std::array<std::byte,0x1000> ram{}; ram[0x10]=std::byte{0x40}; auto chain=verified; chain.address=0x10; chain.size_bytes=4; chain.pointer_chain={0}; auto chainResult=reloaded.validate(chain,rev,ram); assert(chainResult.allowed&&chainResult.resolved_address==0x40);
  std::array<std::byte,4> readback{}; assert(read_ram(ram,0x10,readback)); assert(!read_ram(ram,0xFFF,readback)); std::array<std::byte,4> writeValue{std::byte{1},std::byte{2},std::byte{3},std::byte{4}}; auto direct=verified; direct.address=0x100; direct.pointer_chain.clear(); auto gate=reloaded.validate(direct,rev); assert(gate.allowed); assert(!write_ram(ram,0x100,writeValue,false,gate)); assert(write_ram(ram,0x100,writeValue,true,gate));
- registry.upsert(verified,registryError); assert(address_support_state(registry,"HP",rev)==SupportState::VerifiedActive);
+ verified.address=0x100; verified.size_bytes=4; registry.upsert(verified,registryError); assert(address_support_state(registry,"HP",rev)==SupportState::VerifiedActive);
 
  std::array<std::byte,8> before{},after{}; before[2]=std::byte{1}; after[2]=std::byte{2}; after[4]=std::byte{3}; auto exact=scan_memory(after,before,1,ScanType::ExactValue,2); assert(exact.size()==1&&exact[0].address==2); auto changed=scan_memory(after,before,1,ScanType::Changed); assert(changed.size()==2); auto increased=scan_memory(after,before,1,ScanType::Increased); assert(increased.size()==2);
  static_assert(addresses::slus_21005::addresses.hp.has_value()==false);
