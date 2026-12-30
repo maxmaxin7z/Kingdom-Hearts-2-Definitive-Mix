@@ -84,9 +84,11 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
   ImGui::TextUnformatted("Graphics");
   const char* resolutions[]={"1280 x 720","1600 x 900","1920 x 1080","2560 x 1440","3840 x 2160"};
   changed|=ImGui::Combo("Resolution",&s.resolution,resolutions,5);
+  if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("Saved to config only. PCSX2 owns the actual display mode.");ImGui::EndTooltip();}
   const char* ratios[]={"Automatic","4:3","16:9","Custom"};changed|=ImGui::Combo("Aspect Ratio",&s.aspectRatio,ratios,4);
   if(s.aspectRatio==3)changed|=ImGui::SliderFloat("Custom Ratio",&s.customAspect,0.5f,4.0f,"%.3f");
   changed|=ImGui::SliderFloat("FPS Limit",&s.fpsLimit,30.0f,240.0f,"%.0f FPS");
+  if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("Config-only until a supported PCSX2 integration can apply frame pacing.");ImGui::EndTooltip();}
   changed|=ImGui::Checkbox("Unlimited FPS",&s.unlimitedFps);
   ImGui::TextDisabled("Config-only: the external PCSX2 runtime owns actual rendering and frame pacing.");
   ImGui::Separator();ImGui::TextUnformatted("Popout Windows");
