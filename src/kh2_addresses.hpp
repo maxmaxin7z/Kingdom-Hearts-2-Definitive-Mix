@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-namespace kh2dm {
+namespace kh2dm::addresses::slus_21005 {\ninline constexpr std::string_view game_serial="SLUS-21005";\ninline constexpr std::uint32_t expected_disc_crc=0;\nstruct AddressTable { std::optional<std::uint32_t> hp,mp,munny,drive_points,stats,save_slot,save_flags,frame_advance,moon_jump; };\ninline constexpr AddressTable addresses{};\n}\nnamespace kh2dm {
 enum class SupportState { VerifiedActive, ConfigOnly, DegradedFallback, UnsupportedLocked, Supported=VerifiedActive };
 struct Capability { std::string_view name; SupportState state; std::string_view reason; };
 inline constexpr std::array<Capability,25> capability_status{{
