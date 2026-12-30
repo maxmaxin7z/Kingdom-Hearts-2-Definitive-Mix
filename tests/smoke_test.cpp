@@ -4,7 +4,8 @@
 #include "run_variants.hpp"
 #include "menu_tabs.hpp"
 #include "kh2_addresses.hpp"
-#include <array>\n#include <bit>
+#include <array>
+#include <bit>
 #include <cassert>
 #include <chrono>
 #include <filesystem>
