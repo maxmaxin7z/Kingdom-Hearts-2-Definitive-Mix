@@ -1,4 +1,5 @@
 #include "kh2dm_core.hpp"
+#include "vfs.hpp"
 #include <cassert>
 #include <chrono>
 #include <filesystem>
@@ -15,6 +16,9 @@ int main() {
  std::ofstream(root/"mods"/"sample.txt")<<"mod"; std::ofstream(root/"kosmetics"/"sample.txt")<<"kosmetic";
  auto selected=resolve_vfs_file(root,"sample.txt"); assert(selected); assert(selected->parent_path().filename()=="kosmetics");
  assert(!resolve_vfs_file(root,"../outside.txt")); assert(!resolve_vfs_file(root,std::filesystem::path("C:/absolute.txt")));
+ Vfs mounted(root);
+ auto resolved=mounted.resolve("sample.txt"); assert(resolved); assert(!resolved->packed); assert(resolved->source.parent_path().filename()=="kosmetics");
+ auto entries=mounted.list_entries(); assert(!entries.empty());
  auto filename=error_log_filename(std::chrono::system_clock::from_time_t(0));
  assert(filename.rfind("kh2dm_error_log_",0)==0);
  assert(filename.size()==std::string("kh2dm_error_log_MM.DD.YY_HH.MM.SS.log").size()); assert(filename.ends_with(".log"));
