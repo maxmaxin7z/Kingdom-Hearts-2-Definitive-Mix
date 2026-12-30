@@ -198,7 +198,8 @@ void RendererDx11::update_input(HWND window,float dt,bool active) {
 }
 void RendererDx11::render(ID3D11RenderTargetView* target,UINT width,UINT height,float dt) {
  if (!device_||!context_||!target||!width||!height) return;
- context_->OMSetRenderTargets(1,&target,depth_view_);\n D3D11_VIEWPORT viewport{}; viewport.Width=static_cast<float>(width); viewport.Height=static_cast<float>(height); viewport.MinDepth=0.0f; viewport.MaxDepth=1.0f; context_->RSSetViewports(1,&viewport);
+ context_->OMSetRenderTargets(1,&target,depth_view_);
+ D3D11_VIEWPORT viewport{}; viewport.Width=static_cast<float>(width); viewport.Height=static_cast<float>(height); viewport.MinDepth=0.0f; viewport.MaxDepth=1.0f; context_->RSSetViewports(1,&viewport);
  context_->ClearDepthStencilView(depth_view_,D3D11_CLEAR_DEPTH|D3D11_CLEAR_STENCIL,1.0f,0);
  context_->IASetInputLayout(nullptr); context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
  context_->VSSetShader(background_vertex_shader_,nullptr,0); context_->PSSetShader(background_pixel_shader_,nullptr,0);
