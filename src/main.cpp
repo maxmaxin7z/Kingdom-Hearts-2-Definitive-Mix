@@ -30,7 +30,7 @@ namespace {
 HWND window{}; ID3D11Device* device{}; ID3D11DeviceContext* context{};
 IDXGISwapChain* swap{}; ID3D11RenderTargetView* target{};
 fs::path root,config,cache; std::string serial;
-bool menuOpen=true,fullscreen=false,running=true; LONG_PTR oldStyle{};
+bool menuOpen=true,fullscreen=false,running=true; int activeTab=0; LONG_PTR oldStyle{};
 WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};
 std::unique_ptr<kh2dm::Vfs> vfs;
 kh2dm::GameRuntimeConfig runtimeConfig;
@@ -208,6 +208,10 @@ void render_run_variants() {
 void render_menu(){
  ImGui::SetNextWindowSize(ImVec2(760,760),ImGuiCond_FirstUseEver);
  if(ImGui::Begin("KH2DM MENU",&menuOpen)){
+  const char* tabs[]={"Settings","Enhancements","Dev Tools","Rando"};
+  for(int i=0;i<4;i++){if(i)ImGui::SameLine();if(ImGui::Selectable(tabs[i],activeTab==i,0,ImVec2(145,30)))activeTab=i;}
+  ImGui::Separator();
+  if(activeTab==0){
   ImGui::Text("Disc serial: %s",serial.empty()?"Unknown":serial.c_str());
   ImGui::Text("ISO: %s",runtimeConfig.iso_path.empty()?"Not configured":narrow(runtimeConfig.iso_path.wstring()).c_str());
   ImGui::Text("Index/cache: cache/kh2.otr");
@@ -250,7 +254,24 @@ void render_menu(){
    }
    ImGui::NewLine();
   }
-  render_run_variants();
+  }
+  if(activeTab==1) render_run_variants();
+  if(activeTab==2){
+   ImGui::TextUnformatted("Developer Tools");
+   ImGui::Text("PINE: %s",pine.connected()?"Connected":"Disconnected");
+   ImGui::Text("Target serial: %s",serial.c_str());
+   ImGui::Text("PINE port: %u",static_cast<unsigned>(runtimeConfig.pine_port));
+   ImGui::TextWrapped("Live memory writes remain disabled until SLUS-21005 addresses are verified. No offsets are guessed.");
+   if(ImGui::Button("Reconnect PINE")){std::string error;if(pine.connect(runtimeConfig.pine_port,error))pineStatus="Connected to SLUS-21005";else pineStatus=error;}
+   ImGui::TextWrapped("Status: %s",pineStatus.c_str());
+   if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
+  }
+  if(activeTab==3){
+   ImGui::TextUnformatted("Randomizer");
+   ImGui::TextWrapped("Randomizer integration is not implemented in this build. This tab is reserved for seed settings, item pools, and spoiler controls.");
+   ImGui::TextDisabled("No randomizer settings are applied to the game.");
+  }
+  if(activeTab==0){
   ImGui::Separator();
   if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");
   if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
@@ -280,6 +301,7 @@ void render_menu(){
   ImGui::SameLine();if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
   ImGui::SameLine();if(ImGui::Button("Close Menu"))menuOpen=false;
   if(ImGui::Button("Quit")){running=false;PostQuitMessage(0);}
+  }
  }
  ImGui::End();
 }
