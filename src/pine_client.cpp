@@ -3,6 +3,7 @@
 #include <array>
 #include <cstring>
 #include <string>
+#include <vector>
 #include <ws2tcpip.h>
 #pragma comment(lib, "Ws2_32.lib")
 namespace kh2dm {
@@ -78,18 +79,18 @@ bool PineClient::write32(std::uint32_t a,std::uint32_t v){std::uint8_t b[4];put3
 bool PineClient::write_float(std::uint32_t a,float v){return write32(a,std::bit_cast<std::uint32_t>(v));}
 bool PineClient::game_id(std::string& id) {
  const std::uint8_t request[5]={5,0,0,0,12};
- std::array<std::uint8_t,256> response{};
- if(!transact(request,sizeof(request),response.data(),response.size())) {
-  // ID replies are variable-sized; query it with a dedicated bounded exchange.
-  if(!connected())return false;
-  last_error_.clear();
-  if(!send_all(socket_,request,sizeof(request))){last_error_="PINE ID request send failed";disconnect();return false;}
-  std::array<std::uint8_t,4> len{};if(!recv_all(socket_,len.data(),4)){last_error_="PINE ID response timed out";disconnect();return false;}
-  auto n=get32(len.data());if(n<9||n>128){last_error_="Invalid PINE ID response";disconnect();return false;}
-  std::vector<std::uint8_t> data(n-4);if(!recv_all(socket_,data.data(),static_cast<int>(data.size()))||data[0]!=0){last_error_="PINE ID query failed";return false;}
-  const auto str_size=get32(data.data()+1);if(str_size>data.size()-5){last_error_="Invalid PINE ID string";return false;}
-  id.assign(reinterpret_cast<const char*>(data.data()+5),str_size?str_size-1:0);return true;
- }
- return false;
+ if(!connected()){last_error_="PINE is disconnected";return false;}
+ if(!send_all(socket_,request,sizeof(request))){last_error_="PINE ID request send failed";disconnect();return false;}
+ std::array<std::uint8_t,4> length_bytes{};
+ if(!recv_all(socket_,length_bytes.data(),4)){last_error_="PINE ID response timed out";disconnect();return false;}
+ const auto length=get32(length_bytes.data());
+ if(length<9||length>128){last_error_="Invalid PINE ID response length";disconnect();return false;}
+ std::vector<std::uint8_t> payload(length-4);
+ if(!recv_all(socket_,payload.data(),static_cast<int>(payload.size()))){last_error_="Incomplete PINE ID response";disconnect();return false;}
+ if(payload[0]!=0||payload.size()<5){last_error_="PCSX2 rejected the PINE ID query";return false;}
+ const auto string_size=get32(payload.data()+1);
+ if(string_size==0||string_size>payload.size()-5){last_error_="Invalid PINE ID string length";return false;}
+ id.assign(reinterpret_cast<const char*>(payload.data()+5),string_size-1);
+ return true;
 }
 }
