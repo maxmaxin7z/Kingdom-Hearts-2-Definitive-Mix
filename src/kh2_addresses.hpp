@@ -1,5 +1,7 @@
 #pragma once
-#include <array>\n#include <string_view>\n#include <cstddef>
+#include <array>
+#include <string_view>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
