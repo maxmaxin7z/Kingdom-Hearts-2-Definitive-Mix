@@ -1,6 +1,9 @@
 #include "renderer_dx11.hpp"
 #include "vfs.hpp"
-#include <d3dcompiler.h>
+#include "scene_vs.h"
+#include "scene_ps.h"
+#include "background_vs.h"
+#include "background_ps.h"
 #include <wincodec.h>
 #include <algorithm>
 #include <cmath>
@@ -14,35 +17,6 @@ using namespace DirectX;
 namespace kh2dm {
 namespace {
 struct Constants { XMFLOAT4X4 world, view_projection; XMFLOAT4 light; };
-constexpr char shader_source[] = R"(
-cbuffer Scene : register(b0) { float4x4 world; float4x4 view_projection; float4 light; };
-struct VSIn { float3 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
-struct VSOut { float4 position : SV_POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
-struct BGOut { float4 position : SV_POSITION; float height : TEXCOORD0; };
-BGOut VSBackground(uint id : SV_VertexID) {
- BGOut o; float2 p = id == 0 ? float2(-1,1) : (id == 1 ? float2(3,1) : float2(-1,-3));
- o.position = float4(p,0.999,1); o.height = p.y; return o;
-}
-float4 PSBackground(BGOut input) : SV_TARGET {
- float t = saturate((input.height + 1.0) * 0.5);
- return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1);
-}
-VSOut VSMain(VSIn input) {
- VSOut output;
- float4 wp = mul(float4(input.position, 1.0), world);
- output.position = mul(wp, view_projection);
- output.normal = normalize(mul(float4(input.normal, 0.0), world).xyz);
- output.uv = input.uv;
- return output;
-}
-Texture2D albedo : register(t0);
-SamplerState linear_sampler : register(s0);
-float4 PSMain(VSOut input) : SV_TARGET {
- float3 n = normalize(input.normal);
- float diffuse = saturate(dot(n, normalize(-light.xyz))) * 0.78 + 0.22;
- float4 texel = albedo.Sample(linear_sampler, input.uv);
- return float4(texel.rgb * diffuse, texel.a);
-})";
 template<class T> void release(T*& p) { if (p) { p->Release(); p = nullptr; } }
 }
 RendererDx11::~RendererDx11() { shutdown(); }
@@ -51,17 +25,10 @@ bool RendererDx11::initialize(ID3D11Device* device, ID3D11DeviceContext* context
  if (!device || !context) return false;
  device_ = device; device_->AddRef();
  context_ = context; context_->AddRef();
- ComPtr<ID3DBlob> vs, ps, bg_vs, bg_ps, errors;
- HRESULT hr = D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "VSMain", "vs_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &vs, &errors);
- if (FAILED(hr)) return false;
- hr = D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "PSMain", "ps_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &ps, &errors);
- if (FAILED(hr)) return false;
- if (FAILED(D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "VSBackground", "vs_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &bg_vs, &errors))) return false;
- if (FAILED(D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "PSBackground", "ps_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &bg_ps, &errors))) return false;
- if (FAILED(device_->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &vertex_shader_))) return false;
- if (FAILED(device_->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &pixel_shader_))) return false;
- if (FAILED(device_->CreateVertexShader(bg_vs->GetBufferPointer(), bg_vs->GetBufferSize(), nullptr, &background_vertex_shader_))) return false;
- if (FAILED(device_->CreatePixelShader(bg_ps->GetBufferPointer(), bg_ps->GetBufferSize(), nullptr, &background_pixel_shader_))) return false;
+ if (FAILED(device_->CreateVertexShader(g_scene_vs, sizeof(g_scene_vs), nullptr, &vertex_shader_))) return false;
+ if (FAILED(device_->CreatePixelShader(g_scene_ps, sizeof(g_scene_ps), nullptr, &pixel_shader_))) return false;
+ if (FAILED(device_->CreateVertexShader(g_background_vs, sizeof(g_background_vs), nullptr, &background_vertex_shader_))) return false;
+ if (FAILED(device_->CreatePixelShader(g_background_ps, sizeof(g_background_ps), nullptr, &background_pixel_shader_))) return false;
  const D3D11_INPUT_ELEMENT_DESC layout[] = {
   {"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,D3D11_INPUT_PER_VERTEX_DATA,0},
   {"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D11_INPUT_PER_VERTEX_DATA,0},
@@ -231,7 +198,7 @@ void RendererDx11::update_input(HWND window,float dt,bool active) {
 }
 void RendererDx11::render(ID3D11RenderTargetView* target,UINT width,UINT height,float dt) {
  if (!device_||!context_||!target||!width||!height) return;
- context_->OMSetRenderTargets(1,&target,depth_view_);
+ context_->OMSetRenderTargets(1,&target,depth_view_);\n D3D11_VIEWPORT viewport{}; viewport.Width=static_cast<float>(width); viewport.Height=static_cast<float>(height); viewport.MinDepth=0.0f; viewport.MaxDepth=1.0f; context_->RSSetViewports(1,&viewport);
  context_->ClearDepthStencilView(depth_view_,D3D11_CLEAR_DEPTH|D3D11_CLEAR_STENCIL,1.0f,0);
  context_->IASetInputLayout(nullptr); context_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
  context_->VSSetShader(background_vertex_shader_,nullptr,0); context_->PSSetShader(background_pixel_shader_,nullptr,0);
