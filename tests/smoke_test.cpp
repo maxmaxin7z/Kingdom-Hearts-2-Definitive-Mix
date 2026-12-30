@@ -14,7 +14,7 @@ int main() {
  assert(is_allowed_serial("SLES-54114")); assert(is_allowed_serial("SLES-54232"));
  assert(is_allowed_serial("SLES-54233")); assert(is_allowed_serial("SLES-54234"));
  assert(!is_allowed_serial("SLUS-00000")); assert(!is_allowed_serial(""));
- auto root=std::filesystem::temp_directory_path()/"kh2dm-smoke-test";
+ auto root=std::filesystem::temp_directory_path()/"kh2dm-smoke-test";\n auto configPath=root/"config"/"kh2dm.ini"; assert(!read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,true)); assert(read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,false)); assert(!read_skip_prologue(configPath));
  std::filesystem::remove_all(root); std::filesystem::create_directories(root/"mods"); std::filesystem::create_directories(root/"kosmetics");
  std::ofstream(root/"mods"/"sample.txt")<<"mod"; std::ofstream(root/"kosmetics"/"sample.txt")<<"kosmetic";
  auto selected=resolve_vfs_file(root,"sample.txt"); assert(selected); assert(selected->parent_path().filename()=="kosmetics");
