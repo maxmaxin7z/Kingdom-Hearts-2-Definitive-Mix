@@ -25,7 +25,7 @@ inline bool write_skip_prologue(const std::filesystem::path& ini,bool value) {
  }
  if(!replaced) lines.push_back(std::string("skip_prologue=")+(value?"true":"false"));
  std::error_code ec; if(!ini.parent_path().empty()) std::filesystem::create_directories(ini.parent_path(),ec); if(ec)return false;
- std::ofstream out(ini,std::ios::trunc); if(!out)return false; for(const auto& item:lines)out<<item<<"\\n"; return static_cast<bool>(out);
+ std::ofstream out(ini,std::ios::trunc); if(!out)return false; for(const auto& item:lines)out<<item<<"\n"; return static_cast<bool>(out);
 }
 inline constexpr std::array<std::string_view,6> allowed_serials{"SLUS-21005","SLPM-66675","SLES-54114","SLES-54232","SLES-54233","SLES-54234"};
 inline constexpr std::array<std::string_view,4> vfs_priority{"kosmetics","mods","voices_en","cache"};
