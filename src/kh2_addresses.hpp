@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <array>
 #include <optional>
 #include <string_view>
 namespace kh2dm::addresses::slus_21005 {
@@ -29,4 +30,21 @@ struct AddressTable {
  std::optional<std::uint32_t> world_unlock_flags;
 };
 inline constexpr AddressTable addresses{};
+}
+
+namespace kh2dm {
+enum class SupportState { Supported, ConfigOnly, UnsupportedLocked };
+struct Capability { std::string_view name; SupportState state; std::string_view reason; };
+inline constexpr std::array<Capability,10> capability_status{{
+ {"LibretroHost RAM/core hooks",SupportState::UnsupportedLocked,"No LibretroHost exists in this repository."},
+ {"SuperHeart",SupportState::UnsupportedLocked,"No verified hook or address."},
+ {"Hyper Enemies",SupportState::UnsupportedLocked,"No verified hook or address."},
+ {"10x boss HP",SupportState::UnsupportedLocked,"No verified hook or address."},
+ {"Delete File on Death",SupportState::UnsupportedLocked,"No verified safe-save hook."},
+ {"D-pad Keyblade swap",SupportState::UnsupportedLocked,"No verified input/game-state hook."},
+ {"Cross-gear / magic overrides",SupportState::UnsupportedLocked,"No verified gameplay addresses."},
+ {"Cosmetic live patches",SupportState::ConfigOnly,"UI/config only; no live asset patcher."},
+ {"Audio live patches",SupportState::ConfigOnly,"UI/config only; external runtime owns audio."},
+ {"HUD live patches",SupportState::ConfigOnly,"UI/config only; no verified HUD hooks."}
+}};
 }
