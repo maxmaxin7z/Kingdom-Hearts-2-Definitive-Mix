@@ -11,7 +11,7 @@ if($Clean) {
  if(Test-Path $package){Remove-Item $package -Recurse -Force}
  $old=Join-Path $dist "kh2dm-Setup.exe"; if(Test-Path $old){Remove-Item $old -Force}
 }
-@($bin,(Join-Path $package "config"),(Join-Path $package "mods"),(Join-Path $package "kosmetics"),(Join-Path $package "logs")) | ForEach-Object { New-Item -ItemType Directory -Force -Path $_ | Out-Null }
+@($bin,(Join-Path $bin "config"),(Join-Path $bin "mods"),(Join-Path $bin "kosmetics"),(Join-Path $bin "voices_en"),(Join-Path $bin "cache"),(Join-Path $bin "logs")) | ForEach-Object { New-Item -ItemType Directory -Force -Path $_ | Out-Null }
 cmake -S $root -B $build -A x64 -DCMAKE_BUILD_TYPE=$Configuration -DBUILD_TESTING=ON
 if($LASTEXITCODE -ne 0){throw "CMake configure failed: $LASTEXITCODE"}
 cmake --build $build --config $Configuration --parallel
