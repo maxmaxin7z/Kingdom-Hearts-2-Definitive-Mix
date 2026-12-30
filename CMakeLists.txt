@@ -20,7 +20,7 @@ target_include_directories(kh2dm_imgui PUBLIC ${imgui_SOURCE_DIR})
 target_compile_definitions(kh2dm_imgui PRIVATE UNICODE _UNICODE)
 # kh2dm is an ISO/VFS/override manager and external-runtime launcher.
 # No placeholder scene or in-process game renderer is built.
-add_executable(kh2dm WIN32 src/main.cpp src/game_runtime.cpp src/pine_client.cpp src/run_variants.cpp src/iso_reader.cpp src/archive_extractor.cpp src/vfs.cpp src/kh2_idx.cpp)
+add_executable(kh2dm WIN32 src/main.cpp src/menu_tabs.cpp src/game_runtime.cpp src/pine_client.cpp src/run_variants.cpp src/iso_reader.cpp src/archive_extractor.cpp src/vfs.cpp src/kh2_idx.cpp)
 target_include_directories(kh2dm PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" ${imgui_SOURCE_DIR})
 target_compile_definitions(kh2dm PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(kh2dm PRIVATE /W4 /permissive- /EHsc)
