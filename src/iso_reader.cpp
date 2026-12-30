@@ -17,12 +17,10 @@ std::optional<std::string> serial_from_config(const std::string& text){
  auto slash=text.find('\\',pos); if(slash==std::string::npos)return std::nullopt;
  auto end=text.find(';',slash); if(end==std::string::npos)end=text.find_first_of("\r\n \t",slash);
  if(end==std::string::npos)end=text.size();
- auto id=text.substr(slash+1,end-slash-1); auto dot=id.find('.');
- if(id.size()<9||dot==std::string::npos)return std::nullopt;
- id.resize(dot);
+ auto id=text.substr(slash+1,end-slash-1);
  auto underscore=id.find('_');if(underscore==std::string::npos)return std::nullopt;
- std::string serial=id.substr(0,underscore)+"-"+id.substr(underscore+1);
- serial.erase(std::remove(serial.begin(),serial.end(),'.'),serial.end());
+ auto dot=id.find('.',underscore);if(dot==std::string::npos)return std::nullopt;
+ std::string serial=id.substr(0,underscore)+"-"+id.substr(underscore+1,dot-underscore-1)+id.substr(dot+1,2);
  return is_allowed_serial(serial)?std::optional<std::string>(serial):std::nullopt;
 }
 }
