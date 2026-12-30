@@ -6,6 +6,7 @@
 #include "pine_client.hpp"
 #include "run_variants.hpp"
 #include "menu_tabs.hpp"
+#include "kh2_addresses.hpp"
 #include <Windows.h>
 #include <shellapi.h>
 #include <commdlg.h>
@@ -155,6 +156,7 @@ void render_run_variants() {
  }
  ImGui::Separator();
  ImGui::TextUnformatted("Run Variants");
+ ImGui::TextDisabled("Config-Only: options persist to kh2dm.ini; live gameplay hooks are not verified.");
  bool changed=false;
  int character=static_cast<int>(runVariants.character);
  const char* characters[]={"Standard (Sora)","Roxas-Only Run"};
@@ -185,11 +187,8 @@ void render_run_variants() {
  changed|=ImGui::Checkbox("Allow Chests / Items in Anti Form",&runVariants.antiAllowChestsItems);
  changed|=ImGui::Checkbox("Allow Reaction Commands in Anti Form",&runVariants.antiAllowReactionCommands);
  if(changed)save_settings();
- if(ImGui::Button("Apply Run Variants to Live Game")) {
-  std::string error;
-  if(kh2dm::apply_run_variants(pine,runVariants,error))pineStatus="Run variants applied";
-  else pineStatus=error;
- }
+ ImGui::BeginDisabled(true);ImGui::Button("Apply Run Variants: Unsupported / Locked");ImGui::EndDisabled();
+ if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("No verified SLUS-21005 offsets are available. Settings remain config-only.");ImGui::EndTooltip();}
  ImGui::Separator();
  ImGui::TextUnformatted("Time Skipper");
  if(ImGui::Checkbox("Skip Prologue",&runtimeConfig.skip_prologue)) {
@@ -199,11 +198,8 @@ void render_run_variants() {
  timeChanged|=ImGui::Checkbox("No Cutscenes",&runVariants.noCutscenes);
  timeChanged|=ImGui::Checkbox("Unlock All Worlds",&runVariants.unlockAllWorlds);
  if(timeChanged)save_settings();
- if(ImGui::Button("Apply Time Skipper / Unlock Worlds Now")) {
-  std::string error;
-  if(kh2dm::apply_time_skipper(pine,runVariants,error))pineStatus="Time skipper applied";
-  else pineStatus=error;
- }
+ ImGui::BeginDisabled(true);ImGui::Button("Apply Time Skipper: Unsupported / Locked");ImGui::EndDisabled();
+ if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("No verified cutscene timer or world flag addresses are installed.");ImGui::EndTooltip();}
  ImGui::TextWrapped("Live memory writes require a verified SLUS-21005 address map. Unverified addresses are deliberately disabled.");
 }
 
@@ -267,10 +263,11 @@ void render_menu(){
    ImGui::TextWrapped("Status: %s",pineStatus.c_str());
    if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
    ImGui::Separator();ImGui::TextUnformatted("Capability Status");
-   const char* unsupported[]={"LibretroHost RAM/core hooks","SuperHeart","Hyper Enemies","10x boss HP","Delete File on Death","D-pad Keyblade swap","Cross-gear / magic overrides"};
-   for(const char* item:unsupported){ImGui::BulletText("%s: Unsupported / Locked",item);if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("No verified implementation or game address exists in this repository. This control cannot affect gameplay.");ImGui::EndTooltip();}}
-   const char* configOnly[]={"Cosmetic live patches","Audio live patches","HUD live patches"};
-   for(const char* item:configOnly){ImGui::BulletText("%s: Config-Only",item);if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("Settings can be saved but are not applied to the live game.");ImGui::EndTooltip();}}
+   for(const auto& capability:kh2dm::capability_status){
+    const bool locked=capability.state==kh2dm::SupportState::UnsupportedLocked;
+    ImGui::BulletText("%.*s: %s",static_cast<int>(capability.name.size()),capability.name.data(),locked?"Unsupported / Locked":"Config-Only");
+    if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::Text("%.*s",static_cast<int>(capability.reason.size()),capability.reason.data());ImGui::EndTooltip();}
+   }
    ImGui::TextDisabled("PCSX2 Qt remains the external game runtime. PINE port 28011 and the VFS remain active.");
   }
   if(activeTab==3){
