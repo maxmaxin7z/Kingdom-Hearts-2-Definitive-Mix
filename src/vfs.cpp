@@ -37,7 +37,7 @@ std::optional<std::pair<std::vector<std::uint8_t>,std::string>> Vfs::read_file(c
  if(entry->packed)in.seekg(static_cast<std::streamoff>(entry->offset),std::ios::beg);
  if(!in||(!bytes.empty()&&!in.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()))))return {};
  std::string source=entry->source.generic_string();
- for(auto folder:{"kosmetics","mods","voices_en"}){auto prefix=(root_/folder).generic_string();if(source.rfind(prefix,0)==0){source=folder+"/"+name;break;}}
+ for(auto folder:{"kosmetics","mods","voices_en"}){auto prefix=(root_/folder).generic_string();if(source.rfind(prefix,0)==0){source=std::string(folder)+"/"+name;break;}}
  return std::make_pair(std::move(bytes),std::move(source));
 }
 std::vector<std::string> Vfs::list_entries()const{std::vector<std::string> out;for(const auto& e:packed_)if(e.path.rfind("hash/",0)==0)out.push_back(e.path);for(auto folder:{"kosmetics","mods","voices_en"}){std::error_code ec;auto dir=root_/folder;if(!std::filesystem::exists(dir,ec))continue;for(std::filesystem::recursive_directory_iterator it(dir,ec),end;it!=end&&!ec;it.increment(ec))if(it->is_regular_file())out.push_back(it->path().lexically_relative(dir).generic_string());}std::sort(out.begin(),out.end());out.erase(std::unique(out.begin(),out.end()),out.end());return out;}
