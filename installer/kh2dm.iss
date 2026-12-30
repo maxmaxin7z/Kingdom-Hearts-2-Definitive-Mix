@@ -1,6 +1,5 @@
 #define AppName "Kingdom Hearts II Definitive Mix"
-#define AppVersion "0.2.0"
-#define AppExeName "kh2dm.exe"
+#define AppVersion "0.3.0"
 [Setup]
 AppId={{B1A2C3D4-E5F6-47A8-9012-3456789ABCDE}
 AppName={#AppName}
