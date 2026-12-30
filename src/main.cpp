@@ -5,6 +5,7 @@
 #include "game_runtime.hpp"
 #include "pine_client.hpp"
 #include "run_variants.hpp"
+#include "menu_tabs.hpp"
 #include <Windows.h>
 #include <shellapi.h>
 #include <commdlg.h>
@@ -35,6 +36,7 @@ WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};
 std::unique_ptr<kh2dm::Vfs> vfs;
 kh2dm::GameRuntimeConfig runtimeConfig;
 kh2dm::RunVariants runVariants;
+kh2dm::MenuShellState menuShell;
 kh2dm::PineClient pine;
 std::string pineStatus="Disconnected";
 struct BrowserEntry { std::string path; std::optional<kh2dm::VfsEntry> resolved; };
@@ -208,10 +210,9 @@ void render_run_variants() {
 void render_menu(){
  ImGui::SetNextWindowSize(ImVec2(760,760),ImGuiCond_FirstUseEver);
  if(ImGui::Begin("KH2DM MENU",&menuOpen)){
-  const char* tabs[]={"Settings","Enhancements","Dev Tools","Rando"};
-  for(int i=0;i<4;i++){if(i)ImGui::SameLine();if(ImGui::Selectable(tabs[i],activeTab==i,0,ImVec2(145,30)))activeTab=i;}
-  ImGui::Separator();
-  if(activeTab==0){
+  if(!kh2dm::begin_menu_shell(menuShell,config/"kh2dm.ini")){kh2dm::end_menu_shell();ImGui::End();kh2dm::render_menu_popouts(menuShell);return;}
+  activeTab=menuShell.activeTab;
+  if(activeTab==0 && menuShell.activeSubTab[0]!=1){
   ImGui::Text("Disc serial: %s",serial.empty()?"Unknown":serial.c_str());
   ImGui::Text("ISO: %s",runtimeConfig.iso_path.empty()?"Not configured":narrow(runtimeConfig.iso_path.wstring()).c_str());
   ImGui::Text("Index/cache: cache/kh2.otr");
@@ -255,7 +256,7 @@ void render_menu(){
    ImGui::NewLine();
   }
   }
-  if(activeTab==1) render_run_variants();
+  if(activeTab==1 && menuShell.activeSubTab[1]!=2) render_run_variants();
   if(activeTab==2){
    ImGui::TextUnformatted("Developer Tools");
    ImGui::Text("PINE: %s",pine.connected()?"Connected":"Disconnected");
@@ -302,8 +303,10 @@ void render_menu(){
   ImGui::SameLine();if(ImGui::Button("Close Menu"))menuOpen=false;
   if(ImGui::Button("Quit")){running=false;PostQuitMessage(0);}
   }
+  kh2dm::end_menu_shell();
  }
  ImGui::End();
+ kh2dm::render_menu_popouts(menuShell);
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
@@ -318,6 +321,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
  config=root/"config";cache=root/"cache"/"kh2.otr";
  kh2dm::load_runtime_config(config/"kh2dm.ini",runtimeConfig);
  kh2dm::load_run_variants(config/"kh2dm.ini",runVariants);
+ kh2dm::load_menu_shell_state(config/"kh2dm.ini",menuShell);
  WNDCLASSEXW wc{sizeof(wc)};wc.lpfnWndProc=wndproc;wc.hInstance=instance;wc.lpszClassName=L"KH2DM_LIVE_ISO";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassExW(&wc);
  window=CreateWindowW(wc.lpszClassName,L"Kingdom Hearts II Definitive Mix",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1100,820,nullptr,nullptr,instance,nullptr);
  if(!window){CoUninitialize();return 1;}if(!init_d3d()){MessageBoxW(window,L"Direct3D 11 initialization failed.",L"KH2DM",MB_ICONERROR);DestroyWindow(window);CoUninitialize();return 1;}
