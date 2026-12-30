@@ -24,11 +24,11 @@ namespace fs=std::filesystem;
 namespace {
 HWND window{};ID3D11Device* device{};ID3D11DeviceContext* context{};IDXGISwapChain* swap{};ID3D11RenderTargetView* target{};
 fs::path root,config,cache,isoPath;std::string serial;bool menuOpen=true,fullscreen=false,running=true;
-LONG_PTR oldStyle{};WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};std::unique_ptr<kh2dm::Vfs> vfs;
+LONG_PTR oldStyle{};WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};std::unique_ptr<kh2dm::Vfs> vfs;kh2dm::RuntimeState runtimeState{};
 std::wstring widen(const std::string& s){if(s.empty())return {};int n=MultiByteToWideChar(CP_UTF8,0,s.c_str(),-1,nullptr,0);std::wstring o(n,L'\0');MultiByteToWideChar(CP_UTF8,0,s.c_str(),-1,o.data(),n);o.pop_back();return o;}
 std::string narrow(const std::wstring& s){if(s.empty())return {};int n=WideCharToMultiByte(CP_UTF8,0,s.c_str(),-1,nullptr,0,nullptr,nullptr);std::string o(n,'\0');WideCharToMultiByte(CP_UTF8,0,s.c_str(),-1,o.data(),n,nullptr,nullptr);o.pop_back();return o;}
 void log_error(const std::string& text){std::error_code ec;fs::create_directories(root/"logs",ec);std::ofstream out(root/"logs"/kh2dm::error_log_filename(std::chrono::system_clock::now()),std::ios::app);out<<text<<"\n";if(ec)out<<"Log directory error "<<ec.value()<<": "<<ec.message()<<"\n";}
-void save_settings(){std::error_code ec;fs::create_directories(config,ec);std::ofstream out(config/"kh2dm.ini",std::ios::trunc);out<<"iso_path="<<narrow(isoPath.wstring())<<"\ndisc_serial="<<serial<<"\narchive=cache/kh2.otr\n";}
+void save_settings(){std::error_code ec;fs::create_directories(config,ec);std::ofstream out(config/"kh2dm.ini",std::ios::trunc);out<<"iso_path="<<narrow(isoPath.wstring())<<"\ndisc_serial="<<serial<<"\narchive=cache/kh2.otr\nskip_prologue="<<(runtimeState.skip_prologue?"true":"false")<<"\n";}
 fs::path pick_iso(){wchar_t file[32768]{};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=window;ofn.lpstrFilter=L"PlayStation 2 ISO (*.iso;*.bin)\0*.iso;*.bin\0All files\0*.*\0\0";ofn.lpstrFile=file;ofn.nMaxFile=32768;ofn.lpstrTitle=L"Select your legally obtained Kingdom Hearts II ISO";ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;return GetOpenFileNameW(&ofn)?fs::path(file):fs::path{};}
 void release_target(){if(target){target->Release();target=nullptr;}}
 void create_target(){ID3D11Texture2D* back=nullptr;if(SUCCEEDED(swap->GetBuffer(0,IID_PPV_ARGS(&back)))){device->CreateRenderTargetView(back,nullptr,&target);back->Release();}}
@@ -45,13 +45,13 @@ void render_menu(){
  if(ImGui::Begin("KH2DM MENU",&menuOpen)){
   ImGui::Text("Active disc serial: %s",serial.empty()?"Unknown":serial.c_str());
   ImGui::Text("Archive: %s",narrow(cache.wstring()).c_str());
-  ImGui::Text("Mounted entries: %zu",vfs?vfs->list_entries().size():0);
+  ImGui::Text("Mounted entries: %zu",vfs?vfs->list_entries().size():0);\n  ImGui::Text("New Save Start: %s",runtimeState.skip_prologue?"Sora (Skip Prologue)":"Roxas (Play Prologue)");
   ImGui::Separator();ImGui::TextUnformatted("Mounted VFS / Asset Browser");
   ImGui::TextDisabled("Priority: kosmetics/ > mods/ > voices_en/ > cache/");
   if(ImGui::BeginChild("assets",ImVec2(0,300),true)){
    if(vfs)for(const auto& item:vfs->list_entries()){auto resolved=vfs->resolve(item);const char* layer=resolved?(resolved->packed?"cache/":(resolved->source.string().find("kosmetics")!=std::string::npos?"kosmetics/":resolved->source.string().find("mods")!=std::string::npos?"mods/":"voices_en/")):"unresolved";ImGui::BulletText("%s  [%s]",item.c_str(),layer);}
   }ImGui::EndChild();
-  if(ImGui::Button("Import / Rebuild ISO Cache")){if(import_iso()){vfs=std::make_unique<kh2dm::Vfs>(root);relaunch_notice();}}
+  if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");\n  if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){ImGui::TextWrapped("Skipping the prologue starts directly when you first take control of Sora.");\n   if(ImGui::Button("Yes, Skip Prologue")){runtimeState.skip_prologue=true;kh2dm::write_skip_prologue(config/"kh2dm.ini",true);save_settings();ImGui::CloseCurrentPopup();}\n   ImGui::SameLine();if(ImGui::Button("No, Play Prologue")){runtimeState.skip_prologue=false;kh2dm::write_skip_prologue(config/"kh2dm.ini",false);save_settings();ImGui::CloseCurrentPopup();}\n   if(ImGui::Button("Cancel"))ImGui::CloseCurrentPopup();ImGui::EndPopup();}\n  if(ImGui::Button("Import / Rebuild ISO Cache")){if(import_iso()){vfs=std::make_unique<kh2dm::Vfs>(root);relaunch_notice();}}
   ImGui::SameLine();if(ImGui::Button("Open Data Folder"))open_folder(root);
   if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");ImGui::SameLine();if(ImGui::Button("Close Menu"))menuOpen=false;
   if(ImGui::Button("Quit")){running=false;PostQuitMessage(0);}
@@ -70,7 +70,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
  IMGUI_CHECKVERSION();ImGui::CreateContext();ImGui::StyleColorsDark();ImGui_ImplWin32_Init(window);ImGui_ImplDX11_Init(device,context);
  std::ifstream in(config/"kh2dm.ini");std::string line;while(std::getline(in,line)){auto p=line.find('=');if(p!=std::string::npos&&line.substr(0,p)=="disc_serial")serial=line.substr(p+1);}
  if(!fs::is_regular_file(cache)){if(import_iso())relaunch_notice();else menuOpen=true;}else{vfs=std::make_unique<kh2dm::Vfs>(root);if(vfs->packed_entries().empty())log_error("Existing KH2 cache archive is invalid.");}
- MSG msg{};while(running){while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;break;}TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;
+ runtimeState.skip_prologue=kh2dm::read_skip_prologue(config/"kh2dm.ini");\n MSG msg{};while(running){while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;break;}TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;
   ImGui_ImplDX11_NewFrame();ImGui_ImplWin32_NewFrame();ImGui::NewFrame();
   ImGui::SetNextWindowPos(ImVec2(0,0),ImGuiCond_Always);ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize,ImGuiCond_Always);
   ImGui::Begin("KH2DM Viewport",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoInputs);ImGui::TextUnformatted("KH2DM native render viewport");ImGui::End();
