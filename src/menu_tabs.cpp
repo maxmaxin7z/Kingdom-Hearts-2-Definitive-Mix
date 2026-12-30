@@ -77,7 +77,7 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
  const float railWidth=s.railCollapsed?58.0f:std::clamp(ImGui::GetContentRegionAvail().x*0.205f,190.0f,255.0f);
  ImGui::BeginChild("kh2dm_rail",ImVec2(railWidth,0),true);
  if(ImGui::Button(s.railCollapsed?">>":"Collapse",ImVec2(-1,0))){s.railCollapsed=!s.railCollapsed;changed=true;}
- const char* const* labels=settings;int count=4;if(s.activeTab==1){labels=enhancements;count=15;}else if(s.activeTab==2){labels=devtools;count=12;}else if(s.activeTab==3){labels=rando;count=4;}
+ const char* const* labels=settings;int count=4;if(s.activeTab==1){labels=enhancements;count=15;}else if(s.activeTab==2){labels=devtools;count=13;}else if(s.activeTab==3){labels=rando;count=4;}
  for(int i=0;i<count;i++){
   const std::string hiddenLabel="##rail_"+std::to_string(i);
   const char* label=s.railCollapsed?hiddenLabel.c_str():labels[i];
