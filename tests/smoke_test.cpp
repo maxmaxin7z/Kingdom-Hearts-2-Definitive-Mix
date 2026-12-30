@@ -2,6 +2,8 @@
 #include "vfs.hpp"
 #include "kh2_idx.hpp"
 #include "run_variants.hpp"
+#include "menu_tabs.hpp"
+#include "kh2_addresses.hpp"
 #include <cassert>
 #include <chrono>
 #include <filesystem>
@@ -51,7 +53,17 @@ int main() {
  assert(restored.driveGaugeFull && restored.preventFormRevert && restored.dualWield);
  assert(restored.antiSelectable && restored.antiBuffed && restored.antiAllowChestsItems && restored.antiAllowReactionCommands);
  assert(restored.noCutscenes && restored.unlockAllWorlds);
- auto configPath=root/"config"/"kh2dm.ini"; assert(!read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,true)); assert(read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,false)); assert(!read_skip_prologue(configPath));
+ auto configPath=root/"config"/"kh2dm.ini";
+ MenuShellState shell; shell.activeTab=2; shell.activeSubTab[2]=6; shell.fillScreen=false; shell.uiScale=1.25f; shell.popoutDiagnostics=true;
+ assert(save_menu_shell_state(configPath,shell)); MenuShellState shellLoaded; assert(load_menu_shell_state(configPath,shellLoaded));
+ assert(shellLoaded.activeTab==2 && shellLoaded.activeSubTab[2]==6 && !shellLoaded.fillScreen && shellLoaded.uiScale>1.24f && shellLoaded.popoutDiagnostics);
+ static_assert(addresses::slus_21005::addresses.hp.has_value()==false);
+ static_assert(addresses::slus_21005::addresses.save_flags.has_value()==false);
+ static_assert(capability_status.size()==25);
+ assert(capability_status[0].state==SupportState::UnsupportedLocked);
+ assert(capability_status[22].state==SupportState::DegradedFallback);
+ assert(capability_status[23].state==SupportState::VerifiedActive);
+ assert(!read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,true)); assert(read_skip_prologue(configPath)); assert(write_skip_prologue(configPath,false)); assert(!read_skip_prologue(configPath));
  std::filesystem::remove_all(root); std::filesystem::create_directories(root/"mods"); std::filesystem::create_directories(root/"kosmetics");
  std::ofstream(root/"mods"/"sample.txt")<<"mod"; std::ofstream(root/"kosmetics"/"sample.txt")<<"kosmetic";
  auto selected=resolve_vfs_file(root,"sample.txt"); assert(selected); assert(selected->parent_path().filename()=="kosmetics");
