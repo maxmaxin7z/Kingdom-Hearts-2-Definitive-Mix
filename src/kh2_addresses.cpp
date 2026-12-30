@@ -1,6 +1,8 @@
 #include "kh2_addresses.hpp"
 #include <algorithm>
-#include <bit>\n#include <cmath>\n#include <utility>
+#include <bit>
+#include <cmath>
+#include <utility>
 #include <charconv>
 #include <cstdio>
 #include <fstream>
