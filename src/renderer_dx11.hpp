@@ -38,6 +38,7 @@ class RendererDx11 {
  float fps_{}, frame_ms_{};
  std::string texture_source_{"procedural checkerboard"};
  bool create_geometry();
+ bool load_vfs_mesh(const Vfs& vfs);
  bool create_texture(const std::vector<std::uint8_t>& rgba, UINT width, UINT height);
  bool load_vfs_texture(const Vfs& vfs);
  void release_texture();
