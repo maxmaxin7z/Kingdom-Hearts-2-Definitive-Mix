@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <fstream>
+#include <utility>
 
 namespace kh2dm {
 namespace {
