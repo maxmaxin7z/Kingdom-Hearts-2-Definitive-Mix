@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <fstream>
 #include <utility>
+#include <Windows.h>
+#include <sstream>
+#include <cerrno>
 
 namespace kh2dm {
 namespace {
@@ -15,9 +18,19 @@ bool extract_archive(IsoReader& iso,const std::filesystem::path& output,ExtractR
  auto img=iso.find("KH2.IMG"),idx=iso.find("KH2.IDX");
  if(!img||!idx){error="KH2.IMG or KH2.IDX not found in ISO root tree";return false;}
 
- std::error_code ec;std::filesystem::create_directories(output.parent_path(),ec);
+ std::error_code ec;
+ const auto parent=output.parent_path();
+ if(!parent.empty()){
+  if(!CreateDirectoryW(parent.c_str(),nullptr)&&GetLastError()!=ERROR_ALREADY_EXISTS){
+   const DWORD code=GetLastError();ec=std::error_code(static_cast<int>(code),std::system_category());
+   std::ostringstream msg;msg<<"Cannot create cache directory '"<<parent.string()<<"' (Win32 "<<code<<": "<<ec.message()<<")";error=msg.str();return false;
+  }
+  std::filesystem::create_directories(parent,ec);
+  if(ec){std::ostringstream msg;msg<<"Cannot create cache directory '"<<parent.string()<<"' (error "<<ec.value()<<": "<<ec.message()<<")";error=msg.str();return false;}
+ }
  auto temp=output;temp+=L".tmp";
- std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out){error="Cannot create cache archive";return false;}
+ std::ofstream out(temp,std::ios::binary|std::ios::trunc);
+ if(!out){DWORD code=GetLastError();ec=std::error_code(errno,std::generic_category());std::ostringstream msg;msg<<"Cannot create cache archive '"<<temp.string()<<"' (Win32 "<<code<<", system "<<ec.value()<<": "<<ec.message()<<")";error=msg.str();return false;}
  constexpr char magic[8]={'K','H','2','O','T','R','1','\0'};out.write(magic,8);put32(out,1);
  put32(out,static_cast<uint32_t>(serial->size()));out.write(serial->data(),static_cast<std::streamsize>(serial->size()));
  put32(out,2);uint64_t table_start=static_cast<uint64_t>(out.tellp());uint64_t payload_start=table_start+2*(4+7+8+8);
