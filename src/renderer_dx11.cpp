@@ -34,7 +34,7 @@ bool RendererDx11::initialize(ID3D11Device* device, ID3D11DeviceContext* context
   {"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D11_INPUT_PER_VERTEX_DATA,0},
   {"TEXCOORD",0,DXGI_FORMAT_R32G32_FLOAT,0,24,D3D11_INPUT_PER_VERTEX_DATA,0}
  };
- if (FAILED(device_->CreateInputLayout(layout,3,vs->GetBufferPointer(),vs->GetBufferSize(),&input_layout_))) return false;
+ if (FAILED(device_->CreateInputLayout(layout,3,g_scene_vs,sizeof(g_scene_vs),&input_layout_))) return false;
  D3D11_BUFFER_DESC cb{}; cb.ByteWidth=sizeof(Constants); cb.Usage=D3D11_USAGE_DEFAULT; cb.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
  if (FAILED(device_->CreateBuffer(&cb,nullptr,&constants_))) return false;
  D3D11_SAMPLER_DESC sd{}; sd.Filter=D3D11_FILTER_MIN_MAG_MIP_LINEAR; sd.AddressU=sd.AddressV=sd.AddressW=D3D11_TEXTURE_ADDRESS_WRAP; sd.MaxLOD=D3D11_FLOAT32_MAX;
