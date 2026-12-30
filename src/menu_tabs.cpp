@@ -1,4 +1,4 @@
-#include "menu_tabs.hpp"
+#include "menu_tabs.hpp"\n#include "kh2_addresses.hpp"
 #include "imgui.h"
 #include <algorithm>
 #include <cctype>
@@ -22,7 +22,7 @@ bool matches(const char* q,const char* name,const char* category,const char* des
 struct SearchItem{const char* name;const char* category;const char* desc;};
 constexpr const char* settings[]={"General","Graphics","Runtime","VFS / Assets"};
 constexpr const char* enhancements[]={"Run Variants","Time Skipper","Camera","Cheats","Gameplay","Graphics","Items / Songs","Time Savers","Fixes","Restorations","Difficulty Options","HUD Editor","Cosmetic Editor","Time Splits","Audio Editor"};
-constexpr const char* devtools[]={"General","Collision Viewer","Stats","Console","Gfx Debugger","Hook Debugger","Save Editor","Cheats","Actor Viewer","Event Log","DL Viewer","Message Viewer"};
+constexpr const char* devtools[]={"General","Collision Viewer","Stats","Console","Gfx Debugger","Hook Debugger","Save Editor","Cheats","Actor Viewer","Event Log","DL Viewer","Message Viewer","Memory / Hook Debugger"};
 constexpr const char* rando[]={"General","Seeds","Item Pools","Spoilers"};
 constexpr SearchItem items[]={
  {"Resolution","Graphics","Presentation setting; applied only by a supported in-process renderer."},
@@ -45,7 +45,7 @@ void locked(const char* reason){
 }
 bool load_menu_shell_state(const std::filesystem::path& p,MenuShellState& s){
  auto m=read_values(p);s.activeTab=std::clamp(integer(m,"menu_active_tab",0),0,3);
- const int counts[]={4,15,12,4};
+ const int counts[]={4,15,13,4};
  for(int i=0;i<4;i++){const auto k="menu_subtab_"+std::to_string(i);s.activeSubTab[i]=std::clamp(integer(m,k.c_str(),0),0,counts[i]-1);}
  s.railCollapsed=flag(m,"menu_rail_collapsed");s.fillScreen=flag(m,"menu_fill_screen",true);s.uiScale=std::clamp(real(m,"menu_ui_scale",1.0f),0.75f,1.75f);
  s.resolution=std::clamp(integer(m,"gfx_resolution",2),0,4);s.aspectRatio=std::clamp(integer(m,"gfx_aspect_ratio",0),0,3);
@@ -106,7 +106,7 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
   ImGui::TextUnformatted("Cheats");const char* cheats[]={"Moon Jump","Infinite HP","Infinite MP","Form Control","Munny","Crafting Materials","Keyblades","Hold to Frame Advance"};
   for(const char* cheat:cheats){bool enabled=false;ImGui::BeginDisabled();ImGui::Checkbox(cheat,&enabled);ImGui::EndDisabled();}
   locked("Cheat writes and frame advance require a loaded compatible core and verified SLUS-21005 RAM addresses. Unverified hooks are never written.");
- } else if(s.activeTab==2&&s.activeSubTab[2]!=0){
+ } else if(s.activeTab==2&&s.activeSubTab[2]==12){\n  ImGui::TextUnformatted("Memory / Hook Debugger");\n  ImGui::TextDisabled("Read-only scanner API is available for a future LibretroHost system_ram provider. No live RAM is currently exposed by this build.");\n  ImGui::BeginDisabled();\n  const char* scanTypes[]={"Exact Value","Increased","Decreased","Changed","Unchanged"}; static int scanType=0; static int valueType=2; static int exactValue=0; ImGui::Combo("Scan Type",&scanType,scanTypes,5); const char* valueTypes[]={"u8","u16","u32","float"}; ImGui::Combo("Value Type",&valueType,valueTypes,4); ImGui::InputInt("Exact Value",&exactValue); ImGui::Button("First Scan"); ImGui::SameLine(); ImGui::Button("Next Scan"); ImGui::EndDisabled();\n  ImGui::TextUnformatted("Candidate export (always unverified)"); ImGui::InputText("Entry ID",s.candidateId,sizeof(s.candidateId)); ImGui::InputScalar("Candidate Address",ImGuiDataType_U32,&s.candidateAddress,nullptr,nullptr,"%08X",ImGuiInputTextFlags_CharsHexadecimal); ImGui::InputScalar("Size Bytes",ImGuiDataType_U32,&s.candidateSize,nullptr,nullptr,"%u");\n  if(ImGui::Button("Export Candidate to addresses_slus_21005.ini")){ AddressRegistry registry; std::string error; const auto path=ini.parent_path()/"addresses_slus_21005.ini"; if(registry.load(path,error)){auto entry=make_unverified_candidate(s.candidateId,"Discovered", "Candidate exported from Memory / Hook Debugger",s.candidateAddress,s.candidateSize,ExpectedType::U32,"Requires revision validation and manual verification"); if(registry.upsert(std::move(entry),error)&&registry.save(path,error)) ImGui::OpenPopup("Candidate Exported");} if(ImGui::BeginPopupModal("Candidate Exported",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){ImGui::TextUnformatted("Candidate saved with verified=false. It cannot authorize reads or writes.");if(ImGui::Button("Close"))ImGui::CloseCurrentPopup();ImGui::EndPopup();} if(!error.empty())ImGui::TextWrapped("Export error: %s",error.c_str()); }\n  ImGui::TextDisabled("All imported candidates remain Unsupported / Locked until verified, serial-matched, CRC-checked when supplied, and in RAM bounds.");\n } else if(s.activeTab==2&&s.activeSubTab[2]!=0){
   ImGui::Text("%s",devtools[s.activeSubTab[2]]);
   locked("This diagnostic view is reserved. It needs verified in-process core data; the external PINE fallback remains available under General.");
  } else if(s.activeTab==1&&s.activeSubTab[1]>=2){
