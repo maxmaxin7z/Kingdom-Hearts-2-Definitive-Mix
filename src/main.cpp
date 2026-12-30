@@ -3,6 +3,8 @@
 #include "vfs.hpp"
 #include "kh2dm_core.hpp"
 #include "game_runtime.hpp"
+#include "pine_client.hpp"
+#include "run_variants.hpp"
 #include <Windows.h>
 #include <shellapi.h>
 #include <commdlg.h>
@@ -32,6 +34,9 @@ bool menuOpen=true,fullscreen=false,running=true; LONG_PTR oldStyle{};
 WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};
 std::unique_ptr<kh2dm::Vfs> vfs;
 kh2dm::GameRuntimeConfig runtimeConfig;
+kh2dm::RunVariants runVariants;
+kh2dm::PineClient pine;
+std::string pineStatus="Disconnected";
 struct BrowserEntry { std::string path; std::optional<kh2dm::VfsEntry> resolved; };
 std::vector<BrowserEntry> mountedEntries;
 std::string selectedEntry,rawPreviewStatus="No raw ISO slice loaded",launchStatus;
@@ -52,6 +57,7 @@ void log_error(const std::string& message) {
 }
 void save_settings() {
  if(!kh2dm::save_runtime_config(config/"kh2dm.ini",runtimeConfig)) log_error("Could not save config/kh2dm.ini");
+ if(!kh2dm::save_run_variants(config/"kh2dm.ini",runVariants)) log_error("Could not save run variants to config/kh2dm.ini");
 }
 fs::path pick_file(const wchar_t* title,const wchar_t* filter) {
  wchar_t file[32768]{}; OPENFILENAMEW ofn{}; ofn.lStructSize=sizeof(ofn); ofn.hwndOwner=window;
@@ -128,6 +134,77 @@ void load_raw_slice(){
   " (entry size "+std::to_string(entry->size)+")";
 }
 fs::path override_target(const char* layer) { return root/layer/fs::u8path(selectedEntry); }
+void render_run_variants() {
+ ImGui::Separator();
+ ImGui::TextUnformatted("PINE Connection Status");
+ ImGui::TextColored(pine.connected()?ImVec4(0.2f,0.9f,0.3f,1):ImVec4(0.95f,0.55f,0.2f,1),
+  "%s",pine.connected()?"Connected to SLUS-21005":pineStatus.c_str());
+ ImGui::SameLine();
+ if(ImGui::Button("Reconnect")) {
+  std::string error;
+  if(pine.connect(runtimeConfig.pine_port,error))pineStatus="Connected to SLUS-21005";
+  else pineStatus=error;
+ }
+ int port=runtimeConfig.pine_port;
+ ImGui::SetNextItemWidth(110);
+ if(ImGui::InputInt("PINE TCP Port",&port)) {
+  runtimeConfig.pine_port=static_cast<std::uint16_t>(std::clamp(port,1,65535));
+  save_settings();
+ }
+ ImGui::Separator();
+ ImGui::TextUnformatted("Run Variants");
+ bool changed=false;
+ int character=static_cast<int>(runVariants.character);
+ const char* characters[]={"Standard (Sora)","Roxas-Only Run"};
+ if(ImGui::Combo("Character / Outfit Mode",&character,characters,2)) {
+  runVariants.character=static_cast<kh2dm::CharacterMode>(character);changed=true;
+ }
+ changed|=ImGui::Checkbox("Roxas Magic Replacement",&runVariants.roxasMagicReplacement);
+ if(runVariants.roxasMagicReplacement) {
+  changed|=ImGui::SliderFloat("Strength Boost",&runVariants.strengthMultiplier,0.1f,5.0f,"%.2fx");
+  changed|=ImGui::SliderFloat("Defense Boost",&runVariants.defenseMultiplier,0.1f,5.0f,"%.2fx");
+  ImGui::TextDisabled("Standard MP spells off; 0-MP Reversal hook requires verified game offsets.");
+ }
+ int form=static_cast<int>(runVariants.form);
+ const char* forms[]={"Normal","Valor Only","Wisdom Only","Limit Only","Master Only","Final Only","Anti Form Only"};
+ if(ImGui::Combo("Form Lock / Single-Form Run",&form,forms,7)){runVariants.form=static_cast<kh2dm::FormLock>(form);changed=true;}
+ changed|=ImGui::Checkbox("Lock Drive Gauge Full",&runVariants.driveGaugeFull);
+ changed|=ImGui::Checkbox("Prevent Automatic Form Revert",&runVariants.preventFormRevert);
+ changed|=ImGui::Checkbox("Dual-Wield Form",&runVariants.dualWield);
+ ImGui::Separator();
+ ImGui::TextUnformatted("Anti Form Overhaul");
+ changed|=ImGui::Checkbox("Selectable Anti Form",&runVariants.antiSelectable);
+ changed|=ImGui::Checkbox("Buffed Anti Form",&runVariants.antiBuffed);
+ if(runVariants.antiBuffed) {
+  changed|=ImGui::SliderFloat("Anti Attack / Strength",&runVariants.antiAttackMultiplier,0.1f,8.0f,"%.2fx");
+  changed|=ImGui::SliderFloat("Anti Defense",&runVariants.antiDefenseMultiplier,0.1f,8.0f,"%.2fx");
+  changed|=ImGui::SliderFloat("Anti Drive Duration",&runVariants.antiDurationMultiplier,0.1f,8.0f,"%.2fx");
+ }
+ changed|=ImGui::Checkbox("Allow Chests / Items in Anti Form",&runVariants.antiAllowChestsItems);
+ changed|=ImGui::Checkbox("Allow Reaction Commands in Anti Form",&runVariants.antiAllowReactionCommands);
+ if(changed)save_settings();
+ if(ImGui::Button("Apply Run Variants to Live Game")) {
+  std::string error;
+  if(kh2dm::apply_run_variants(pine,runVariants,error))pineStatus="Run variants applied";
+  else pineStatus=error;
+ }
+ ImGui::Separator();
+ ImGui::TextUnformatted("Time Skipper");
+ if(ImGui::Checkbox("Skip Prologue",&runtimeConfig.skip_prologue)) {
+  kh2dm::write_skip_prologue(config/"kh2dm.ini",runtimeConfig.skip_prologue);save_settings();
+ }
+ bool timeChanged=false;
+ timeChanged|=ImGui::Checkbox("No Cutscenes",&runVariants.noCutscenes);
+ timeChanged|=ImGui::Checkbox("Unlock All Worlds",&runVariants.unlockAllWorlds);
+ if(timeChanged)save_settings();
+ if(ImGui::Button("Apply Time Skipper / Unlock Worlds Now")) {
+  std::string error;
+  if(kh2dm::apply_time_skipper(pine,runVariants,error))pineStatus="Time skipper applied";
+  else pineStatus=error;
+ }
+ ImGui::TextWrapped("Live memory writes require a verified SLUS-21005 address map. Unverified addresses are deliberately disabled.");
+}
+
 void render_menu(){
  ImGui::SetNextWindowSize(ImVec2(760,760),ImGuiCond_FirstUseEver);
  if(ImGui::Begin("KH2DM MENU",&menuOpen)){
@@ -173,6 +250,7 @@ void render_menu(){
    }
    ImGui::NewLine();
   }
+  render_run_variants();
   ImGui::Separator();
   if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");
   if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
@@ -188,12 +266,15 @@ void render_menu(){
   ImGui::SameLine();if(ImGui::Button("Set PS2 Runtime EXE")){auto p=pick_runtime();if(!p.empty()){runtimeConfig.runtime_exe=fs::absolute(p);save_settings();}}
   ImGui::SameLine();if(ImGui::Button("Launch ISO")){
    if(runtimeConfig.runtime_exe.empty()){auto picked=pick_runtime();if(!picked.empty())runtimeConfig.runtime_exe=fs::absolute(picked);}
-   save_settings();std::string error;
+   save_settings();
+   const auto commandLine=kh2dm::resolved_runtime_command_line(runtimeConfig);
+   log_error("Launch command line: "+narrow(commandLine));
+   std::string error;
    if(kh2dm::launch_game_runtime(runtimeConfig,root/"kosmetics",root/"mods",root/"voices_en",error))launchStatus="PS2 runtime launched";
    else{launchStatus=error;log_error(error);MessageBoxW(window,widen(error).c_str(),L"Launch failed",MB_ICONERROR);}
   }
   ImGui::TextWrapped("Runtime: %s",runtimeConfig.runtime_exe.empty()?"Not configured":narrow(runtimeConfig.runtime_exe.wstring()).c_str());
-  ImGui::TextDisabled("Runtime args template supports {iso}, {skip_prologue}, {kosmetics}, {mods}, {voices_en}.");
+  ImGui::TextDisabled("PCSX2 receives only the positional ISO path. runtime_args default: \"{iso}\".");
   ImGui::TextWrapped("%s",launchStatus.c_str());
   if(ImGui::Button("Open Data Folder"))open_folder(root);
   ImGui::SameLine();if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
@@ -214,6 +295,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
   root=fs::path(local)/L"kh2dm";free(local);if(!writable(root)){MessageBoxW(nullptr,L"Cannot create writable KH2DM data directory.",L"KH2DM startup error",MB_ICONERROR);CoUninitialize();return 1;}}
  config=root/"config";cache=root/"cache"/"kh2.otr";
  kh2dm::load_runtime_config(config/"kh2dm.ini",runtimeConfig);
+ kh2dm::load_run_variants(config/"kh2dm.ini",runVariants);
  WNDCLASSEXW wc{sizeof(wc)};wc.lpfnWndProc=wndproc;wc.hInstance=instance;wc.lpszClassName=L"KH2DM_LIVE_ISO";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassExW(&wc);
  window=CreateWindowW(wc.lpszClassName,L"Kingdom Hearts II Definitive Mix",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1100,820,nullptr,nullptr,instance,nullptr);
  if(!window){CoUninitialize();return 1;}if(!init_d3d()){MessageBoxW(window,L"Direct3D 11 initialization failed.",L"KH2DM",MB_ICONERROR);DestroyWindow(window);CoUninitialize();return 1;}
@@ -227,5 +309,5 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
   context->OMSetRenderTargets(1,&target,nullptr);const float clear[4]={0.025f,0.035f,0.055f,1.0f};context->ClearRenderTargetView(target,clear);
   if(menuOpen)render_menu();ImGui::Render();ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());swap->Present(1,0);
  }
- UnregisterHotKey(window,1);UnregisterHotKey(window,2);ImGui_ImplDX11_Shutdown();ImGui_ImplWin32_Shutdown();ImGui::DestroyContext();shutdown_d3d();if(IsWindow(window))DestroyWindow(window);CoUninitialize();return 0;
+ pine.disconnect();UnregisterHotKey(window,1);UnregisterHotKey(window,2);ImGui_ImplDX11_Shutdown();ImGui_ImplWin32_Shutdown();ImGui::DestroyContext();shutdown_d3d();if(IsWindow(window))DestroyWindow(window);CoUninitialize();return 0;
 }
