@@ -9,6 +9,8 @@
 #include <memory>
 #include <chrono>
 #include <string>
+#include <sstream>
+#include <system_error>
 #pragma comment(lib,"Comdlg32.lib")
 namespace fs=std::filesystem;
 namespace {
@@ -42,7 +44,10 @@ case WM_DESTROY:UnregisterHotKey(w,1);UnregisterHotKey(w,2);PostQuitMessage(0);r
 }return DefWindowProcW(w,m,wp,lp);}
 }
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
- wchar_t module[32768]{};GetModuleFileNameW(nullptr,module,32768);root=fs::path(module).parent_path();config=root/"config";cache=root/"cache"/"kh2.otr";
+ wchar_t module[32768]{};GetModuleFileNameW(nullptr,module,32768);fs::path portable=fs::path(module).parent_path();
+ auto writable=[](const fs::path& dir){std::error_code ec;fs::create_directories(dir,ec);if(ec)return false;fs::path probe=dir/L".kh2dm_write_test.tmp";HANDLE h=CreateFileW(probe.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_TEMPORARY,nullptr);if(h==INVALID_HANDLE_VALUE)return false;CloseHandle(h);DeleteFileW(probe.c_str());return true;};
+ if(writable(portable))root=portable;else{wchar_t* local=nullptr;size_t len=0;if(_wdupenv_s(&local,&len,L"LOCALAPPDATA")!=0||!local||!*local){if(local)free(local);MessageBoxW(nullptr,L"Cannot find a writable application data directory.",L"KH2DM startup error",MB_ICONERROR);return 1;}root=fs::path(local)/L"kh2dm";free(local);if(!writable(root)){MessageBoxW(nullptr,L"Cannot create a writable KH2DM data directory under LocalAppData.",L"KH2DM startup error",MB_ICONERROR);return 1;}}
+ config=root/"config";cache=root/"cache"/"kh2.otr";
  std::ifstream in(config/"kh2dm.ini");std::string line;while(std::getline(in,line)){auto p=line.find('=');if(p==std::string::npos)continue;if(line.substr(0,p)=="iso_path")isoPath=widen(line.substr(p+1));if(line.substr(0,p)=="disc_serial")serial=line.substr(p+1);}
  WNDCLASSW wc{};wc.lpfnWndProc=proc;wc.hInstance=h;wc.lpszClassName=L"KH2DMNativeWindow";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);RegisterClassW(&wc);
  window=CreateWindowW(wc.lpszClassName,L"Kingdom Hearts II Definitive Mix",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,760,430,nullptr,nullptr,h,nullptr);if(!window)return 1;
