@@ -1,0 +1,35 @@
+#include "vfs.hpp"
+#include <algorithm>
+#include <fstream>
+#include <array>
+namespace kh2dm {
+namespace {
+uint32_t get32(std::istream& in){uint32_t v=0;for(int i=0;i<4;i++){int c=in.get();if(c<0)return 0;v|=uint32_t(static_cast<uint8_t>(c))<<(i*8);}return v;}
+uint64_t get64(std::istream& in){uint64_t v=0;for(int i=0;i<8;i++){int c=in.get();if(c<0)return 0;v|=uint64_t(static_cast<uint8_t>(c))<<(i*8);}return v;}
+bool safe_relative(const std::filesystem::path& p){if(p.empty()||p.is_absolute())return false;for(auto& part:p)if(part==".."||part==".")return false;return true;}
+}
+Vfs::Vfs(std::filesystem::path root):root_(std::move(root)),archive_(root_/"cache"/"kh2.otr"){load_archive();}
+bool Vfs::load_archive(){
+ std::ifstream in(archive_,std::ios::binary);if(!in)return false;
+ std::array<char,8> magic{};in.read(magic.data(),8);if(std::string(magic.data(),7)!="KH2OTR1")return false;
+ if(get32(in)!=1)return false;uint32_t n=get32(in);if(n>64)return false;std::string serial(n,'\0');in.read(serial.data(),n);
+ uint32_t count=get32(in);if(count>100000)return false;
+ for(uint32_t i=0;i<count;i++){uint32_t len=get32(in);if(!len||len>1024)return false;std::string name(len,'\0');in.read(name.data(),len);auto off=get64(in),size=get64(in);if(!in)return false;packed_.push_back({name,off,size,true,archive_});}
+ return true;
+}
+std::optional<VfsEntry> Vfs::resolve(const std::string& name)const{
+ std::filesystem::path rel=std::filesystem::u8path(name);if(!safe_relative(rel))return {};
+ for(auto folder:{"kosmetics","mods","voices_en"}){
+  auto p=root_/folder/rel;std::error_code ec;if(std::filesystem::is_regular_file(p,ec))return VfsEntry{name,0,std::filesystem::file_size(p,ec),false,p};
+ }
+ for(const auto& e:packed_)if(e.path==name)return e;
+ return {};
+}
+std::vector<std::string> Vfs::list_entries()const{
+ std::vector<std::string> out;for(const auto& e:packed_)out.push_back(e.path);
+ for(auto folder:{"kosmetics","mods","voices_en"}){std::error_code ec;auto dir=root_/folder;if(!std::filesystem::exists(dir,ec))continue;
+  for(std::filesystem::recursive_directory_iterator it(dir,ec),end;it!=end&&!ec;it.increment(ec))if(it->is_regular_file())out.push_back(std::string(folder)+"/"+it->path().lexically_relative(dir).generic_string());
+ }
+ std::sort(out.begin(),out.end());out.erase(std::unique(out.begin(),out.end()),out.end());return out;
+}
+}
