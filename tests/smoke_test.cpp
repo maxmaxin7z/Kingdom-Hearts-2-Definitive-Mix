@@ -3,7 +3,8 @@
 #include "kh2_idx.hpp"
 #include "run_variants.hpp"
 #include "menu_tabs.hpp"
-#include "kh2_addresses.hpp"\n#include <array>
+#include "kh2_addresses.hpp"
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <filesystem>
@@ -57,7 +58,15 @@ int main() {
  MenuShellState shell; shell.activeTab=2; shell.activeSubTab[2]=6; shell.fillScreen=false; shell.uiScale=1.25f; shell.popoutDiagnostics=true;
  assert(save_menu_shell_state(configPath,shell)); MenuShellState shellLoaded; assert(load_menu_shell_state(configPath,shellLoaded));
  assert(shellLoaded.activeTab==2 && shellLoaded.activeSubTab[2]==6 && !shellLoaded.fillScreen && shellLoaded.uiScale>1.24f && shellLoaded.popoutDiagnostics);
- auto registryPath=root/"config"/"addresses_slus_21005.ini";\n AddressRegistry registry; std::string registryError; assert(registry.load(registryPath,registryError));\n auto candidate=make_unverified_candidate("HP","Cheats","Candidate HP",0x100,4,ExpectedType::U32); assert(registry.upsert(candidate,registryError)); assert(registry.save(registryPath,registryError));\n AddressRegistry reloaded; assert(reloaded.load(registryPath,registryError)); assert(reloaded.find("HP")&&!reloaded.find("HP")->verified);\n RevisionInfo rev{"SLUS-21005",0x12345678,0x1000}; assert(!reloaded.validate("HP",rev).allowed);\n auto verified=candidate; verified.verified=true; verified.address=0x100; verified.game_crc=0x12345678; assert(!reloaded.validate(verified,rev).allowed==false);\n verified.game_serial="SLES-00000"; assert(!reloaded.validate(verified,rev).allowed); verified.game_serial="SLUS-21005"; verified.game_crc=0x87654321; assert(!reloaded.validate(verified,rev).allowed); verified.game_crc=0x12345678; verified.address=0xFFF; verified.size_bytes=4; assert(!reloaded.validate(verified,rev).allowed);\n std::array<std::byte,8> before{},after{}; before[2]=std::byte{1}; after[2]=std::byte{2}; after[4]=std::byte{3}; auto exact=scan_memory(after,before,1,ScanType::ExactValue,2); assert(exact.size()==1&&exact[0].address==2); auto changed=scan_memory(after,before,1,ScanType::Changed); assert(changed.size()==2); auto increased=scan_memory(after,before,1,ScanType::Increased); assert(increased.size()==2);\n static_assert(addresses::slus_21005::addresses.hp.has_value()==false);
+ auto registryPath=root/"config"/"addresses_slus_21005.ini";
+ AddressRegistry registry; std::string registryError; assert(registry.load(registryPath,registryError));
+ auto candidate=make_unverified_candidate("HP","Cheats","Candidate HP",0x100,4,ExpectedType::U32); assert(registry.upsert(candidate,registryError)); assert(registry.save(registryPath,registryError));
+ AddressRegistry reloaded; assert(reloaded.load(registryPath,registryError)); assert(reloaded.find("HP")&&!reloaded.find("HP")->verified);
+ RevisionInfo rev{"SLUS-21005",0x12345678,0x1000}; assert(!reloaded.validate("HP",rev).allowed);
+ auto verified=candidate; verified.verified=true; verified.address=0x100; verified.game_crc=0x12345678; assert(!reloaded.validate(verified,rev).allowed==false);
+ verified.game_serial="SLES-00000"; assert(!reloaded.validate(verified,rev).allowed); verified.game_serial="SLUS-21005"; verified.game_crc=0x87654321; assert(!reloaded.validate(verified,rev).allowed); verified.game_crc=0x12345678; verified.address=0xFFF; verified.size_bytes=4; assert(!reloaded.validate(verified,rev).allowed);
+ std::array<std::byte,8> before{},after{}; before[2]=std::byte{1}; after[2]=std::byte{2}; after[4]=std::byte{3}; auto exact=scan_memory(after,before,1,ScanType::ExactValue,2); assert(exact.size()==1&&exact[0].address==2); auto changed=scan_memory(after,before,1,ScanType::Changed); assert(changed.size()==2); auto increased=scan_memory(after,before,1,ScanType::Increased); assert(increased.size()==2);
+ static_assert(addresses::slus_21005::addresses.hp.has_value()==false);
  static_assert(addresses::slus_21005::addresses.save_flags.has_value()==false);
  static_assert(capability_status.size()==25);
  assert(capability_status[0].state==SupportState::UnsupportedLocked);
