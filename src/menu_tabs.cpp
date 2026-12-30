@@ -63,8 +63,7 @@ bool save_menu_shell_state(const std::filesystem::path& p,const MenuShellState& 
  m["popout_cosmetic"]=s.popoutCosmetic?"true":"false";m["popout_input"]=s.popoutInput?"true":"false";m["popout_mod"]=s.popoutMod?"true":"false";
  m["popout_audio"]=s.popoutAudio?"true":"false";m["popout_hud"]=s.popoutHud?"true":"false";m["popout_diagnostics"]=s.popoutDiagnostics?"true":"false";
  std::error_code ec;if(!p.parent_path().empty())std::filesystem::create_directories(p.parent_path(),ec);if(ec)return false;
- std::ofstream out(p,std::ios::trunc);if(!out)return false;for(const auto& [k,v]:m)out<<k<<'='<<v<<'
-';return static_cast<bool>(out);
+ std::ofstream out(p,std::ios::trunc);if(!out)return false;for(const auto& [k,v]:m)out<<k<<'='<<v<<'\n';return static_cast<bool>(out);
 }
 bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
  bool changed=false;const char* tabs[]={"Settings","Enhancements","Dev Tools","Rando"};
