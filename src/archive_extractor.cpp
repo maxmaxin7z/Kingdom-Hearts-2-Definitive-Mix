@@ -20,7 +20,7 @@ bool extract_archive(IsoReader& iso,const std::filesystem::path& output,ExtractR
  std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out){error="Cannot create cache archive";return false;}
  constexpr char magic[8]={'K','H','2','O','T','R','1','\0'};out.write(magic,8);put32(out,1);
  put32(out,static_cast<uint32_t>(serial->size()));out.write(serial->data(),static_cast<std::streamsize>(serial->size()));
- put32(out,2);uint64_t table_start=static_cast<uint64_t>(out.tellp());uint64_t payload_start=table_start+2*(4+8+8);
+ put32(out,2);uint64_t table_start=static_cast<uint64_t>(out.tellp());uint64_t payload_start=table_start+2*(4+7+8+8);
  uint64_t img_off=payload_start,idx_off=img_off+img_data.size();
  for(const auto& item:std::array<std::pair<std::string,uint64_t>,2>{{{"KH2.IMG",img_off},{"KH2.IDX",idx_off}}}){
   put32(out,static_cast<uint32_t>(item.first.size()));out.write(item.first.data(),static_cast<std::streamsize>(item.first.size()));
