@@ -1,5 +1,6 @@
 #pragma once
-#include <filesystem>\n#include <cstdint>
+#include <filesystem>
+#include <cstdint>
 namespace kh2dm {
 struct MenuShellState {
  int activeTab=0;
@@ -7,7 +8,10 @@ struct MenuShellState {
  bool railCollapsed=false;
  bool fillScreen=true;
  float uiScale=1.0f;
- char search[160]{};\n char candidateId[64]="Candidate_HP";\n std::uint32_t candidateAddress=0;\n std::uint32_t candidateSize=4;
+ char search[160]{};
+ char candidateId[64]="Candidate_HP";
+ std::uint32_t candidateAddress=0;
+ std::uint32_t candidateSize=4;
  int resolution=2;
  int aspectRatio=0;
  float customAspect=16.0f/9.0f;
