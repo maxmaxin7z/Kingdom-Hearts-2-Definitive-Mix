@@ -404,7 +404,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
   context->OMSetRenderTargets(1, &target, nullptr);
   const float backdrop[4] = {0.025f, 0.045f, 0.085f, 1.0f};
   context->ClearRenderTargetView(target, backdrop);
-  renderer->render(width, height, delta);
+  renderer->render(target, width, height, delta);
   if (menuOpen) render_menu();
   ImGui::Render();
   ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
