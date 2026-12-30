@@ -35,6 +35,16 @@ namespace fs=std::filesystem;
 #define KH2DM_BUILD_TIMESTAMP "unknown"
 #endif
 namespace {
+
+HWND window{}; ID3D11Device* device{}; ID3D11DeviceContext* context{};
+IDXGISwapChain* swap{}; ID3D11RenderTargetView* target{};
+fs::path root,config,cache; std::string serial;
+bool menuOpen=true,fullscreen=false,running=true; int activeTab=0; LONG_PTR oldStyle{};
+WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};
+std::unique_ptr<kh2dm::Vfs> vfs;
+kh2dm::GameRuntimeConfig runtimeConfig;
+kh2dm::RunVariants runVariants;
+kh2dm::MenuShellState menuShell;
 std::string active_menu_path() {
  static const char* tabs[]={"Settings","Enhancements","Dev Tools","Rando"};
  static const char* settings[]={"General","Graphics","Runtime","VFS / Assets"};
@@ -48,16 +58,6 @@ std::string active_menu_path() {
  else if(tab==3)sub=rando[std::clamp(menuShell.activeSubTab[3],0,3)];
  return std::string(tabs[tab])+" > "+sub;
 }
-
-HWND window{}; ID3D11Device* device{}; ID3D11DeviceContext* context{};
-IDXGISwapChain* swap{}; ID3D11RenderTargetView* target{};
-fs::path root,config,cache; std::string serial;
-bool menuOpen=true,fullscreen=false,running=true; int activeTab=0; LONG_PTR oldStyle{};
-WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};
-std::unique_ptr<kh2dm::Vfs> vfs;
-kh2dm::GameRuntimeConfig runtimeConfig;
-kh2dm::RunVariants runVariants;
-kh2dm::MenuShellState menuShell;
 kh2dm::PineClient pine;
 std::string pineStatus="Disconnected";
 struct BrowserEntry { std::string path; std::optional<kh2dm::VfsEntry> resolved; };
