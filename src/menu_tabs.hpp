@@ -1,11 +1,12 @@
 #pragma once
 #include <filesystem>
-#include <string>
 namespace kh2dm {
 struct MenuShellState {
  int activeTab=0;
  int activeSubTab[4]{0,0,0,0};
  bool railCollapsed=false;
+ bool fillScreen=true;
+ float uiScale=1.0f;
  char search[160]{};
  int resolution=2;
  int aspectRatio=0;
