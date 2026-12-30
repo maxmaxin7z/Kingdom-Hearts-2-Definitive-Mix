@@ -1,0 +1,22 @@
+#include "kh2dm_core.hpp"
+#include <cassert>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <string>
+int main() {
+ using namespace kh2dm;
+ assert(is_allowed_serial("SLUS-21005")); assert(is_allowed_serial("SLPM-66675"));
+ assert(is_allowed_serial("SLES-54114")); assert(is_allowed_serial("SLES-54232"));
+ assert(is_allowed_serial("SLES-54233")); assert(is_allowed_serial("SLES-54234"));
+ assert(!is_allowed_serial("SLUS-00000")); assert(!is_allowed_serial(""));
+ auto root=std::filesystem::temp_directory_path()/"kh2dm-smoke-test";
+ std::filesystem::remove_all(root); std::filesystem::create_directories(root/"mods"); std::filesystem::create_directories(root/"kosmetics");
+ std::ofstream(root/"mods"/"sample.txt")<<"mod"; std::ofstream(root/"kosmetics"/"sample.txt")<<"kosmetic";
+ auto selected=resolve_vfs_file(root,"sample.txt"); assert(selected); assert(selected->parent_path().filename()=="kosmetics");
+ assert(!resolve_vfs_file(root,"../outside.txt")); assert(!resolve_vfs_file(root,std::filesystem::path("C:/absolute.txt")));
+ auto filename=error_log_filename(std::chrono::system_clock::from_time_t(0));
+ assert(filename.rfind("kh2dm_error_log_",0)==0);
+ assert(filename.size()==std::string("kh2dm_error_log_MM.DD.YY_HH.MM.SS.log").size()); assert(filename.ends_with(".log"));
+ std::filesystem::remove_all(root); return 0;
+}
