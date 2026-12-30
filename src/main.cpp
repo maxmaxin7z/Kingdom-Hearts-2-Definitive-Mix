@@ -3,6 +3,7 @@
 #include "vfs.hpp"
 #include "kh2dm_core.hpp"
 #include <Windows.h>
+#include <shellapi.h>
 #include <commdlg.h>
 #include <d3d11.h>
 #include <dxgi.h>
@@ -36,7 +37,7 @@ void shutdown_d3d(){release_target();if(swap){swap->Release();swap=nullptr;}if(c
 bool import_iso(){auto chosen=pick_iso();if(chosen.empty())return false;kh2dm::IsoReader reader;if(!reader.open(chosen)){MessageBoxW(window,L"This is not a readable ISO9660 image.",L"ISO error",MB_ICONERROR);return false;}auto id=reader.system_serial();if(!id){MessageBoxW(window,L"SYSTEM.CNF does not contain a supported Kingdom Hearts II serial.",L"Unsupported disc",MB_ICONERROR);return false;}kh2dm::ExtractResult result;std::string error;if(!kh2dm::extract_archive(reader,cache,result,error)){log_error(error);MessageBoxW(window,widen(error).c_str(),L"Extraction failed",MB_ICONERROR);return false;}isoPath=fs::absolute(chosen);serial=*id;save_settings();return true;}
 void toggle_fullscreen(){if(!fullscreen){oldPlacement.length=sizeof(oldPlacement);GetWindowPlacement(window,&oldPlacement);oldStyle=GetWindowLongPtrW(window,GWL_STYLE);MONITORINFO m{sizeof(m)};GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&m);SetWindowLongPtrW(window,GWL_STYLE,oldStyle&~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));SetWindowPos(window,HWND_TOP,m.rcMonitor.left,m.rcMonitor.top,m.rcMonitor.right-m.rcMonitor.left,m.rcMonitor.bottom-m.rcMonitor.top,SWP_FRAMECHANGED);}else{SetWindowLongPtrW(window,GWL_STYLE,oldStyle);SetWindowPlacement(window,&oldPlacement);SetWindowPos(window,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED);}fullscreen=!fullscreen;}
 void relaunch_notice(){MessageBoxW(window,L"ISO imported and cache/kh2.otr built successfully. kh2dm will now close \u2014 please relaunch kh2dm.exe to play.",L"ISO import complete",MB_OK|MB_ICONINFORMATION);running=false;PostQuitMessage(0);}
-LRESULT WINAPI wndproc(HWND w,UINT m,WPARAM wp,LPARAM lp){if(ImGui_ImplWin32_WndProcHandler(w,m,wp,lp))return 1;switch(m){case WM_SIZE:if(device&&wp!=SIZE_MINIMIZED)resize(LOWORD(lp),HIWORD(lp));return 0;case WM_SYSCOMMAND:if((wp&0xfff0)==SC_KEYMENU)return 0;break;case WM_KEYDOWN:if(wp==VK_ESCAPE){menuOpen=!menuOpen;return 0;}if(wp==VK_F11){toggle_fullscreen();return 0;}break;case WM_DESTROY:PostQuitMessage(0);return 0;}return DefWindowProcW(w,m,wp,lp);}
+LRESULT WINAPI wndproc(HWND w,UINT m,WPARAM wp,LPARAM lp){if(ImGui_ImplWin32_WndProcHandler(w,m,wp,lp))return 1;switch(m){case WM_SIZE:if(device&&wp!=SIZE_MINIMIZED)resize(LOWORD(lp),HIWORD(lp));return 0;case WM_SYSCOMMAND:if((wp&0xfff0)==SC_KEYMENU)return 0;break;case WM_HOTKEY:if(wp==1){menuOpen=!menuOpen;return 0;}if(wp==2){toggle_fullscreen();return 0;}break;case WM_DESTROY:PostQuitMessage(0);return 0;}return DefWindowProcW(w,m,wp,lp);}
 void open_folder(const fs::path& p){std::error_code ec;fs::create_directories(p,ec);ShellExecuteW(window,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL);}
 void render_menu(){
  ImGui::SetNextWindowSize(ImVec2(620,560),ImGuiCond_FirstUseEver);
@@ -63,7 +64,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
  config=root/"config";cache=root/"cache"/"kh2.otr";
  WNDCLASSEXW wc{sizeof(wc)};wc.lpfnWndProc=wndproc;wc.hInstance=h;wc.lpszClassName=L"KH2DM_DX11";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=nullptr;RegisterClassExW(&wc);
  window=CreateWindowW(wc.lpszClassName,L"Kingdom Hearts II Definitive Mix",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1280,800,nullptr,nullptr,h,nullptr);if(!window)return 1;
- if(!init_d3d()){MessageBoxW(window,L"Direct3D 11 initialization failed.",L"KH2DM",MB_ICONERROR);DestroyWindow(window);return 1;}
+ if(!init_d3d()){MessageBoxW(window,L"Direct3D 11 initialization failed.",L"KH2DM",MB_ICONERROR);DestroyWindow(window);return 1;}RegisterHotKey(window,1,MOD_NOREPEAT,VK_ESCAPE);RegisterHotKey(window,2,MOD_NOREPEAT,VK_F11);
  ShowWindow(window,show);UpdateWindow(window);
  IMGUI_CHECKVERSION();ImGui::CreateContext();ImGui::StyleColorsDark();ImGui_ImplWin32_Init(window);ImGui_ImplDX11_Init(device,context);
  std::ifstream in(config/"kh2dm.ini");std::string line;while(std::getline(in,line)){auto p=line.find('=');if(p!=std::string::npos&&line.substr(0,p)=="disc_serial")serial=line.substr(p+1);}
@@ -75,5 +76,5 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
   if(menuOpen)render_menu();
   ImGui::Render();const float clear[4]={0.035f,0.045f,0.065f,1.0f};context->OMSetRenderTargets(1,&target,nullptr);context->ClearRenderTargetView(target,clear);ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());swap->Present(1,0);
  }
- ImGui_ImplDX11_Shutdown();ImGui_ImplWin32_Shutdown();ImGui::DestroyContext();shutdown_d3d();if(IsWindow(window))DestroyWindow(window);return 0;
+ UnregisterHotKey(window,1);UnregisterHotKey(window,2);ImGui_ImplDX11_Shutdown();ImGui_ImplWin32_Shutdown();ImGui::DestroyContext();shutdown_d3d();if(IsWindow(window))DestroyWindow(window);return 0;
 }
