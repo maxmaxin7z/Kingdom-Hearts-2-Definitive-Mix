@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include "imgui.h"
 #include "backends/imgui_impl_win32.h"
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 #include "backends/imgui_impl_dx11.h"
 #pragma comment(lib,"Comdlg32.lib")
 #pragma comment(lib,"d3d11.lib")
