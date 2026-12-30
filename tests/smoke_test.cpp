@@ -1,5 +1,6 @@
 #include "kh2dm_core.hpp"
 #include "vfs.hpp"
+#include "kh2_idx.hpp"
 #include <cassert>
 #include <chrono>
 #include <filesystem>
@@ -7,6 +8,7 @@
 #include <string>
 int main() {
  using namespace kh2dm;
+ assert(kh2_idx_entry_in_bounds(0,0,100)); assert(kh2_idx_entry_in_bounds(90,10,100)); assert(!kh2_idx_entry_in_bounds(91,10,100)); assert(!kh2_idx_entry_in_bounds(0,101,100));
  assert(is_allowed_serial("SLUS-21005")); assert(is_allowed_serial("SLPM-66675"));
  assert(is_allowed_serial("SLES-54114")); assert(is_allowed_serial("SLES-54232"));
  assert(is_allowed_serial("SLES-54233")); assert(is_allowed_serial("SLES-54234"));
