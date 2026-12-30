@@ -11,6 +11,7 @@
 #include <string>
 #include <sstream>
 #include <system_error>
+#include <cstdlib>
 #pragma comment(lib,"Comdlg32.lib")
 namespace fs=std::filesystem;
 namespace {
