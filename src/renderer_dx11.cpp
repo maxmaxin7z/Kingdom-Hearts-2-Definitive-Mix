@@ -184,7 +184,7 @@ void RendererDx11::shutdown() {
  release_texture(); release(vertex_shader_); release(pixel_shader_); release(background_vertex_shader_); release(background_pixel_shader_); release(input_layout_);
  release(constants_); release(mesh_vertices_); release(mesh_indices_);
  release(grid_vertices_); release(grid_indices_); release(sampler_);
- release(solid_state_); release(wire_state_); release(depth_state_); release(depth_view_); release(depth_texture_); release(depth_view_); release(depth_texture_);
+ release(solid_state_); release(wire_state_); release(depth_state_); release(depth_view_); release(depth_texture_);
  if (context_) { context_->Release(); context_=nullptr; } if (device_) { device_->Release(); device_=nullptr; }
 }
 }
