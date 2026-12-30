@@ -1,5 +1,5 @@
 #pragma once
-#include <cstddef>
+#include <array>\n#include <string_view>\n#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -9,6 +9,34 @@
 #include <vector>
 namespace kh2dm {
 enum class SupportState { VerifiedActive, ConfigOnly, DegradedFallback, UnsupportedLocked, Supported=VerifiedActive };
+struct Capability { std::string_view name; SupportState state; std::string_view reason; };
+inline constexpr std::array<Capability,25> capability_status{{
+ {"Libretro core lifecycle",SupportState::UnsupportedLocked,"No compatible core loaded."},
+ {"RETRO_MEMORY_SYSTEM_RAM",SupportState::UnsupportedLocked,"No core RAM provider."},
+ {"XRGB8888 / RGB565 video",SupportState::UnsupportedLocked,"No active core video."},
+ {"Queued PCM audio",SupportState::UnsupportedLocked,"No active core audio."},
+ {"Dynamic D3D11 texture upload",SupportState::UnsupportedLocked,"No active core frame."},
+ {"HW_FRAME_BUFFER_VALID",SupportState::UnsupportedLocked,"No hardware framebuffer."},
+ {"Resolution / aspect / FPS presentation",SupportState::ConfigOnly,"Presentation settings persist only."},
+ {"SLUS-21005 address fingerprint",SupportState::UnsupportedLocked,"No verified executable fingerprint."},
+ {"Save Editor",SupportState::UnsupportedLocked,"No verified save layout."},
+ {"Cheats",SupportState::UnsupportedLocked,"No verified RAM offsets."},
+ {"Hold-to-frame-advance",SupportState::UnsupportedLocked,"No verified frame hook."},
+ {"Camera",SupportState::UnsupportedLocked,"No verified camera hooks."},
+ {"Gameplay",SupportState::UnsupportedLocked,"No verified gameplay addresses."},
+ {"Items / Songs",SupportState::UnsupportedLocked,"No verified item structures."},
+ {"Time Savers",SupportState::UnsupportedLocked,"No verified hooks."},
+ {"Fixes",SupportState::UnsupportedLocked,"No verified hooks."},
+ {"Restorations",SupportState::UnsupportedLocked,"No verified hooks."},
+ {"Difficulty Options",SupportState::UnsupportedLocked,"No verified hooks."},
+ {"Time Splits",SupportState::ConfigOnly,"No game event source."},
+ {"Cosmetics",SupportState::ConfigOnly,"VFS staging only."},
+ {"Audio Editor",SupportState::ConfigOnly,"No core audio route."},
+ {"HUD Editor",SupportState::ConfigOnly,"Configuration only."},
+ {"PINE fallback",SupportState::DegradedFallback,"External PCSX2 + PINE retained."},
+ {"VFS asset preview",SupportState::VerifiedActive,"VFS listing and resolution available."},
+ {"Run Variants / Time Skipper live writes",SupportState::UnsupportedLocked,"Addresses are unverified."}
+}};
 enum class ExpectedType { U8, U16, U32, Float, Bytes };
 struct AddressEntry { std::string id,category,description; std::uint32_t address=0,size_bytes=0; ExpectedType expected_type=ExpectedType::U8; std::vector<std::uint32_t> pointer_chain; std::string game_serial="SLUS-21005"; std::uint32_t game_crc=0; bool verified=false; std::string notes; };
 struct RevisionInfo { std::string game_serial; std::uint32_t game_crc=0; std::size_t ram_size=0; };
