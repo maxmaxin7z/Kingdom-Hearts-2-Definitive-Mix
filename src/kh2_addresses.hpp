@@ -55,5 +55,5 @@ struct ScanResult { std::uint32_t address=0,value=0; };
 std::vector<ScanResult> scan_memory(std::span<const std::byte>,std::span<const std::byte>,std::size_t,ScanType,std::uint32_t exact_value=0);
 bool read_ram(std::span<const std::byte>,std::uint32_t,std::span<std::byte>);
 bool write_ram(std::span<std::byte>,std::uint32_t,std::span<const std::byte>,bool,const AddressValidation&);
-AddressEntry make_unverified_candidate(std::string,std::string,std::string,std::uint32_t,std::uint32_t,ExpectedType,std::string notes={});
+SupportState address_support_state(const AddressRegistry&,std::string_view,const RevisionInfo&);\nAddressEntry make_unverified_candidate(std::string,std::string,std::string,std::uint32_t,std::uint32_t,ExpectedType,std::string notes={});
 }
