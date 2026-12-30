@@ -21,12 +21,12 @@ bool extract_archive(IsoReader& iso,const std::filesystem::path& output,ExtractR
  std::error_code ec;
  const auto parent=output.parent_path();
  if(!parent.empty()){
-  if(!CreateDirectoryW(parent.c_str(),nullptr)&&GetLastError()!=ERROR_ALREADY_EXISTS){
-   const DWORD code=GetLastError();ec=std::error_code(static_cast<int>(code),std::system_category());
-   std::ostringstream msg;msg<<"Cannot create cache directory '"<<parent.string()<<"' (Win32 "<<code<<": "<<ec.message()<<")";error=msg.str();return false;
-  }
   std::filesystem::create_directories(parent,ec);
   if(ec){std::ostringstream msg;msg<<"Cannot create cache directory '"<<parent.string()<<"' (error "<<ec.value()<<": "<<ec.message()<<")";error=msg.str();return false;}
+  if(!CreateDirectoryW(parent.c_str(),nullptr)){
+   const DWORD code=GetLastError();
+   if(code!=ERROR_ALREADY_EXISTS){ec=std::error_code(static_cast<int>(code),std::system_category());std::ostringstream msg;msg<<"Cannot create cache directory '"<<parent.string()<<"' (Win32 "<<code<<": "<<ec.message()<<")";error=msg.str();return false;}
+  }
  }
  auto temp=output;temp+=L".tmp";
  std::ofstream out(temp,std::ios::binary|std::ios::trunc);
