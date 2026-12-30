@@ -1,0 +1,25 @@
+#pragma once
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#include <string>
+#include <vector>
+namespace kh2dm {
+struct IsoEntry { std::string name; uint32_t extent{}; uint32_t size{}; uint8_t flags{}; };
+class IsoReader {
+ std::filesystem::path path_;
+ std::ifstream file_;
+ uint64_t image_size_{};
+ bool read_at(uint64_t offset, void* data, size_t size);
+ bool read_dir(uint32_t extent,uint32_t size,std::vector<IsoEntry>& out,unsigned depth);
+public:
+ bool open(const std::filesystem::path& path);
+ bool valid() const noexcept { return file_.is_open(); }
+ std::optional<IsoEntry> find(std::string name);
+ std::optional<std::string> system_serial();
+ bool read_file(const IsoEntry& entry,std::vector<uint8_t>& out);
+ bool read_range(uint32_t extent,uint32_t size,std::vector<uint8_t>& out);
+ const std::filesystem::path& path() const noexcept { return path_; }
+};
+}
