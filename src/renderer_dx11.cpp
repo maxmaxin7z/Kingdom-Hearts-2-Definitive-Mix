@@ -18,6 +18,15 @@ struct VSIn { float3 position : POSITION; float3 normal : NORMAL; float2 uv : TE
 struct VSOut { float4 position : SV_POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
 struct BGOut { float4 position : SV_POSITION; float height : TEXCOORD0; };
 BGOut VSBackground(uint id : SV_VertexID) {
+ BGOut o; float2 p = id == 0 ? float2(-1,1) : (id == 1 ? float2(3,1) : float2(-1,-3));
+ o.position = float4(p,0.999,1); o.height = p.y; return o;
+}
+float4 PSBackground(BGOut input) : SV_TARGET {
+ float t = saturate((input.height + 1.0) * 0.5);
+ return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1);
+}
+struct BGOut { float4 position : SV_POSITION; float height : TEXCOORD0; };
+BGOut VSBackground(uint id : SV_VertexID) {
  BGOut o; float2 p = id == 0 ? float2(-1,1) : (id == 1 ? float2(3,1) : float2(-1,-3)); o.position = float4(p,0.999,1); o.height = p.y; return o;
 }
 float4 PSBackground(BGOut input) : SV_TARGET { float t = saturate((input.height + 1.0) * 0.5); return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1); }
@@ -45,11 +54,13 @@ bool RendererDx11::initialize(ID3D11Device* device, ID3D11DeviceContext* context
  if (!device || !context) return false;
  device_ = device; device_->AddRef();
  context_ = context; context_->AddRef();
- ComPtr<ID3DBlob> vs, ps, errors;
+ ComPtr<ID3DBlob> vs, ps, bg_vs, bg_ps, errors;
  HRESULT hr = D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "VSMain", "vs_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &vs, &errors);
  if (FAILED(hr)) return false;
  hr = D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "PSMain", "ps_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &ps, &errors);
  if (FAILED(hr)) return false;
+ if (FAILED(D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "VSBackground", "vs_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &bg_vs, &errors))) return false;
+ if (FAILED(D3DCompile(shader_source, sizeof(shader_source)-1, "kh2dm_scene.hlsl", nullptr, nullptr, "PSBackground", "ps_4_0", D3DCOMPILE_ENABLE_STRICTNESS, 0, &bg_ps, &errors))) return false;
  if (FAILED(device_->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &vertex_shader_))) return false;
  if (FAILED(device_->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &pixel_shader_))) return false;
  if (FAILED(device_->CreateVertexShader(bg_vs->GetBufferPointer(), bg_vs->GetBufferSize(), nullptr, &background_vertex_shader_))) return false;
@@ -122,7 +133,7 @@ bool RendererDx11::load_vfs_texture(const Vfs& vfs) {
   auto bytes=vfs.read_file(path,16u*1024u*1024u); if (!bytes) continue;
   ComPtr<IWICImagingFactory> factory; if (FAILED(CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)))) break;
   ComPtr<IWICStream> stream; if (FAILED(factory->CreateStream(&stream))) break;
-  if (FAILED(stream->InitializeFromMemory(bytes->data(),static_cast<DWORD>(bytes->size())))) continue;
+  if (FAILED(stream->InitializeFromMemory(bytes->first.data(),static_cast<DWORD>(bytes->first.size())))) continue;
   ComPtr<IWICBitmapDecoder> decoder; if (FAILED(factory->CreateDecoderFromStream(stream.Get(),nullptr,WICDecodeMetadataCacheOnLoad,&decoder))) continue;
   ComPtr<IWICBitmapFrameDecode> frame; if (FAILED(decoder->GetFrame(0,&frame))) continue;
   ComPtr<IWICFormatConverter> converter; if (FAILED(factory->CreateFormatConverter(&converter))) continue;
