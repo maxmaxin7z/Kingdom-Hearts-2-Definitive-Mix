@@ -13,8 +13,8 @@ bool Vfs::load_archive(){
  std::ifstream in(archive_,std::ios::binary);if(!in)return false;
  std::array<char,8> magic{};in.read(magic.data(),8);if(std::string(magic.data(),7)!="KH2OTR1")return false;
  if(get32(in)!=1)return false;uint32_t n=get32(in);if(n>64)return false;std::string serial(n,'\0');in.read(serial.data(),n);
- uint32_t count=get32(in);if(count>100000)return false;
- for(uint32_t i=0;i<count;i++){uint32_t len=get32(in);if(!len||len>1024)return false;std::string name(len,'\0');in.read(name.data(),len);auto off=get64(in),size=get64(in);if(!in)return false;packed_.push_back({name,off,size,true,archive_});}
+ uint32_t count=get32(in);if(count>100000)return false;in.seekg(0,std::ios::end);auto archive_size=static_cast<uint64_t>(in.tellg());in.seekg(8+4+4+n+4,std::ios::beg);
+ for(uint32_t i=0;i<count;i++){uint32_t len=get32(in);if(!len||len>1024)return false;std::string name(len,'\0');in.read(name.data(),len);auto off=get64(in),size=get64(in);if(!in||off>archive_size||size>archive_size-off)return false;packed_.push_back({name,off,size,true,archive_});}
  return true;
 }
 std::optional<VfsEntry> Vfs::resolve(const std::string& name)const{
@@ -28,7 +28,7 @@ std::optional<VfsEntry> Vfs::resolve(const std::string& name)const{
 std::vector<std::string> Vfs::list_entries()const{
  std::vector<std::string> out;for(const auto& e:packed_)out.push_back(e.path);
  for(auto folder:{"kosmetics","mods","voices_en"}){std::error_code ec;auto dir=root_/folder;if(!std::filesystem::exists(dir,ec))continue;
-  for(std::filesystem::recursive_directory_iterator it(dir,ec),end;it!=end&&!ec;it.increment(ec))if(it->is_regular_file())out.push_back(std::string(folder)+"/"+it->path().lexically_relative(dir).generic_string());
+  for(std::filesystem::recursive_directory_iterator it(dir,ec),end;it!=end&&!ec;it.increment(ec))if(it->is_regular_file())out.push_back(it->path().lexically_relative(dir).generic_string());
  }
  std::sort(out.begin(),out.end());out.erase(std::unique(out.begin(),out.end()),out.end());return out;
 }
