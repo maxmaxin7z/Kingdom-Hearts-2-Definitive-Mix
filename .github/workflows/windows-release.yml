@@ -1,0 +1,28 @@
+name: Windows Release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Install Inno Setup 6
+        run: choco install innosetup -y --no-progress
+      - name: Build portable executable and installer
+        shell: pwsh
+        run: .\scripts\build_windows.ps1 -Configuration Release
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kh2dm-windows-release
+          if-no-files-found: error
+          path: |
+            dist/kh2dm-Setup.exe
+            dist/kh2dm/bin/kh2dm.exe
