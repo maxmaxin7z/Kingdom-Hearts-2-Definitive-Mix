@@ -1,5 +1,6 @@
 #include "archive_extractor.hpp"
 #include "kh2_idx.hpp"
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <fstream>
