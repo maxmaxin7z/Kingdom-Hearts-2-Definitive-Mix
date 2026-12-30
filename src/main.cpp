@@ -6,6 +6,8 @@
 #include <commdlg.h>
 #include <filesystem>
 #include <fstream>
+#include <memory>
+#include <chrono>
 #include <string>
 #pragma comment(lib,"Comdlg32.lib")
 namespace fs=std::filesystem;
