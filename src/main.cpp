@@ -204,8 +204,11 @@ void render_run_variants() {
 }
 
 void render_menu(){
- ImGui::SetNextWindowSize(ImVec2(760,760),ImGuiCond_FirstUseEver);
- if(ImGui::Begin("KH2DM MENU",&menuOpen)){
+ ImGui::GetIO().FontGlobalScale=menuShell.uiScale;
+ if(menuShell.fillScreen){ImGui::SetNextWindowPos(ImVec2(0,0),ImGuiCond_Always);ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize,ImGuiCond_Always);}
+ else ImGui::SetNextWindowSize(ImVec2(980,760),ImGuiCond_FirstUseEver);
+ const ImGuiWindowFlags shellFlags=menuShell.fillScreen?(ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoCollapse):0;
+ if(ImGui::Begin("KH2DM MENU",&menuOpen,shellFlags)){
   if(!kh2dm::begin_menu_shell(menuShell,config/"kh2dm.ini")){ImGui::End();kh2dm::render_menu_popouts(menuShell,config/"kh2dm.ini");return;}
   activeTab=menuShell.activeTab;
   if(activeTab==0 && menuShell.activeSubTab[0]!=1){
