@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <ostream>
 #include <optional>
 #include <string>
 #include <vector>
@@ -19,6 +20,7 @@ public:
  std::optional<IsoEntry> find(std::string name);
  std::optional<std::string> system_serial();
  bool read_file(const IsoEntry& entry,std::vector<uint8_t>& out);
+ bool copy_file(const IsoEntry& entry,std::ostream& out);
  bool read_range(uint32_t extent,uint32_t size,std::vector<uint8_t>& out);
  const std::filesystem::path& path() const noexcept { return path_; }
 };
