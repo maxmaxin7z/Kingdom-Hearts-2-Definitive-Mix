@@ -1,6 +1,7 @@
 #include "menu_tabs.hpp"
 #include "imgui.h"
 #include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -91,4 +92,13 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
  if(changed)save_menu_shell_state(ini,s);ImGui::PopStyleVar();return true;
 }
 void end_menu_shell(){ImGui::EndChild();ImGui::EndChild();}
+void render_menu_popouts(MenuShellState& s){
+ auto popup=[](const char* title,bool* open,const char* body){if(!*open)return;if(ImGui::Begin(title,open)){ImGui::TextWrapped("%s",body);ImGui::TextDisabled("Config-only until verified game hooks are available.");}ImGui::End();};
+ popup("Cosmetic Editor",&s.popoutCosmetic,"Equipment appearance controls are not connected to live game assets yet.");
+ popup("Input Viewer",&s.popoutInput,"Input telemetry is unavailable while PCSX2 owns the game input loop.");
+ popup("Mod Menu",&s.popoutMod,"Browse installed VFS overrides in Settings. Runtime injection is not provided.");
+ popup("Audio Editor",&s.popoutAudio,"Audio routing and live patch controls are unsupported in the external-runtime architecture.");
+ popup("HUD Editor",&s.popoutHud,"HUD layout values can be staged in configuration only.");
+ popup("Developer Diagnostics",&s.popoutDiagnostics,"PINE port 28011, VFS cache, runtime path, and verified capability status.");
+}
 }
