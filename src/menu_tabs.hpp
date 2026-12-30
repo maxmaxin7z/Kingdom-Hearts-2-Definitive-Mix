@@ -19,4 +19,5 @@ bool load_menu_shell_state(const std::filesystem::path& ini, MenuShellState& sta
 bool save_menu_shell_state(const std::filesystem::path& ini, const MenuShellState& state);
 bool begin_menu_shell(MenuShellState& state, const std::filesystem::path& ini);
 void end_menu_shell();
+void render_menu_popouts(MenuShellState& state);
 }
