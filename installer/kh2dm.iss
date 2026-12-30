@@ -1,4 +1,4 @@
-#define AppName "Kingdom Hearts II: Definitive Mix"
+#define AppName "Kingdom Hearts Definitive Mix"
 #define AppVersion "0.1.0"
 #define AppExeName "kh2dm.exe"
 [Setup]
@@ -6,7 +6,7 @@ AppId={{B1A2C3D4-E5F6-47A8-9012-3456789ABCDE}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=kh2dm
-DefaultDirName={autopf}\kh2dm
+DefaultDirName={autopf}\Kingdom Hearts Definitive Mix
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
