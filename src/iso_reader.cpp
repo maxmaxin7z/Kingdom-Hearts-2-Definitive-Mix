@@ -73,4 +73,10 @@ bool IsoReader::read_range(uint32_t extent,uint32_t size,std::vector<uint8_t>& o
  out.resize(size);return read_at(offset,out.data(),out.size());
 }
 bool IsoReader::read_file(const IsoEntry& entry,std::vector<uint8_t>& out){return read_range(entry.extent,entry.size,out);}
+bool IsoReader::copy_file(const IsoEntry& entry,std::ostream& out){
+ constexpr size_t chunk=1024*1024;std::vector<char> buffer(chunk);
+ uint64_t remaining=entry.size,offset=uint64_t(entry.extent)*sector;
+ while(remaining){size_t take=static_cast<size_t>(std::min<uint64_t>(remaining,chunk));if(!read_at(offset,buffer.data(),take))return false;out.write(buffer.data(),static_cast<std::streamsize>(take));if(!out)return false;offset+=take;remaining-=take;}
+ return true;
+}
 }
