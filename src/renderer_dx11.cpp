@@ -25,11 +25,6 @@ float4 PSBackground(BGOut input) : SV_TARGET {
  float t = saturate((input.height + 1.0) * 0.5);
  return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1);
 }
-struct BGOut { float4 position : SV_POSITION; float height : TEXCOORD0; };
-BGOut VSBackground(uint id : SV_VertexID) {
- BGOut o; float2 p = id == 0 ? float2(-1,1) : (id == 1 ? float2(3,1) : float2(-1,-3)); o.position = float4(p,0.999,1); o.height = p.y; return o;
-}
-float4 PSBackground(BGOut input) : SV_TARGET { float t = saturate((input.height + 1.0) * 0.5); return float4(lerp(float3(0.012,0.02,0.045),float3(0.16,0.25,0.36),t),1); }
 VSOut VSMain(VSIn input) {
  VSOut output;
  float4 wp = mul(float4(input.position, 1.0), world);
