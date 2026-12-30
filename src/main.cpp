@@ -5,6 +5,8 @@
 #include "game_runtime.hpp"
 #include "pine_client.hpp"
 #include "run_variants.hpp"
+#include "menu_tabs.hpp"
+#include "kh2_addresses.hpp"
 #include <Windows.h>
 #include <shellapi.h>
 #include <commdlg.h>
@@ -30,11 +32,12 @@ namespace {
 HWND window{}; ID3D11Device* device{}; ID3D11DeviceContext* context{};
 IDXGISwapChain* swap{}; ID3D11RenderTargetView* target{};
 fs::path root,config,cache; std::string serial;
-bool menuOpen=true,fullscreen=false,running=true; LONG_PTR oldStyle{};
+bool menuOpen=true,fullscreen=false,running=true; int activeTab=0; LONG_PTR oldStyle{};
 WINDOWPLACEMENT oldPlacement{sizeof(WINDOWPLACEMENT)};
 std::unique_ptr<kh2dm::Vfs> vfs;
 kh2dm::GameRuntimeConfig runtimeConfig;
 kh2dm::RunVariants runVariants;
+kh2dm::MenuShellState menuShell;
 kh2dm::PineClient pine;
 std::string pineStatus="Disconnected";
 struct BrowserEntry { std::string path; std::optional<kh2dm::VfsEntry> resolved; };
@@ -153,6 +156,7 @@ void render_run_variants() {
  }
  ImGui::Separator();
  ImGui::TextUnformatted("Run Variants");
+ ImGui::TextDisabled("Config-Only: options persist to kh2dm.ini; live gameplay hooks are not verified.");
  bool changed=false;
  int character=static_cast<int>(runVariants.character);
  const char* characters[]={"Standard (Sora)","Roxas-Only Run"};
@@ -183,11 +187,8 @@ void render_run_variants() {
  changed|=ImGui::Checkbox("Allow Chests / Items in Anti Form",&runVariants.antiAllowChestsItems);
  changed|=ImGui::Checkbox("Allow Reaction Commands in Anti Form",&runVariants.antiAllowReactionCommands);
  if(changed)save_settings();
- if(ImGui::Button("Apply Run Variants to Live Game")) {
-  std::string error;
-  if(kh2dm::apply_run_variants(pine,runVariants,error))pineStatus="Run variants applied";
-  else pineStatus=error;
- }
+ ImGui::BeginDisabled(true);ImGui::Button("Apply Run Variants: Unsupported / Locked");ImGui::EndDisabled();
+ if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("No verified SLUS-21005 offsets are available. Settings remain config-only.");ImGui::EndTooltip();}
  ImGui::Separator();
  ImGui::TextUnformatted("Time Skipper");
  if(ImGui::Checkbox("Skip Prologue",&runtimeConfig.skip_prologue)) {
@@ -197,17 +198,17 @@ void render_run_variants() {
  timeChanged|=ImGui::Checkbox("No Cutscenes",&runVariants.noCutscenes);
  timeChanged|=ImGui::Checkbox("Unlock All Worlds",&runVariants.unlockAllWorlds);
  if(timeChanged)save_settings();
- if(ImGui::Button("Apply Time Skipper / Unlock Worlds Now")) {
-  std::string error;
-  if(kh2dm::apply_time_skipper(pine,runVariants,error))pineStatus="Time skipper applied";
-  else pineStatus=error;
- }
+ ImGui::BeginDisabled(true);ImGui::Button("Apply Time Skipper: Unsupported / Locked");ImGui::EndDisabled();
+ if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::TextUnformatted("No verified cutscene timer or world flag addresses are installed.");ImGui::EndTooltip();}
  ImGui::TextWrapped("Live memory writes require a verified SLUS-21005 address map. Unverified addresses are deliberately disabled.");
 }
 
 void render_menu(){
  ImGui::SetNextWindowSize(ImVec2(760,760),ImGuiCond_FirstUseEver);
  if(ImGui::Begin("KH2DM MENU",&menuOpen)){
+  if(!kh2dm::begin_menu_shell(menuShell,config/"kh2dm.ini")){ImGui::End();kh2dm::render_menu_popouts(menuShell,config/"kh2dm.ini");return;}
+  activeTab=menuShell.activeTab;
+  if(activeTab==0 && menuShell.activeSubTab[0]!=1){
   ImGui::Text("Disc serial: %s",serial.empty()?"Unknown":serial.c_str());
   ImGui::Text("ISO: %s",runtimeConfig.iso_path.empty()?"Not configured":narrow(runtimeConfig.iso_path.wstring()).c_str());
   ImGui::Text("Index/cache: cache/kh2.otr");
@@ -250,7 +251,31 @@ void render_menu(){
    }
    ImGui::NewLine();
   }
-  render_run_variants();
+  }
+  if(activeTab==1 && menuShell.activeSubTab[1]!=2) render_run_variants();
+  if(activeTab==2){
+   ImGui::TextUnformatted("Developer Tools");
+   ImGui::Text("PINE: %s",pine.connected()?"Connected":"Disconnected");
+   ImGui::Text("Target serial: %s",serial.c_str());
+   ImGui::Text("PINE port: %u",static_cast<unsigned>(runtimeConfig.pine_port));
+   ImGui::TextWrapped("Live memory writes remain disabled until SLUS-21005 addresses are verified. No offsets are guessed.");
+   if(ImGui::Button("Reconnect PINE")){std::string error;if(pine.connect(runtimeConfig.pine_port,error))pineStatus="Connected to SLUS-21005";else pineStatus=error;}
+   ImGui::TextWrapped("Status: %s",pineStatus.c_str());
+   if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
+   ImGui::Separator();ImGui::TextUnformatted("Capability Status");
+   for(const auto& capability:kh2dm::capability_status){
+    const bool locked=capability.state==kh2dm::SupportState::UnsupportedLocked;
+    ImGui::BulletText("%.*s: %s",static_cast<int>(capability.name.size()),capability.name.data(),locked?"Unsupported / Locked":"Config-Only");
+    if(ImGui::IsItemHovered()){ImGui::BeginTooltip();ImGui::Text("%.*s",static_cast<int>(capability.reason.size()),capability.reason.data());ImGui::EndTooltip();}
+   }
+   ImGui::TextDisabled("PCSX2 Qt remains the external game runtime. PINE port 28011 and the VFS remain active.");
+  }
+  if(activeTab==3){
+   ImGui::TextUnformatted("Randomizer");
+   ImGui::TextWrapped("Randomizer integration is not implemented in this build. This tab is reserved for seed settings, item pools, and spoiler controls.");
+   ImGui::TextDisabled("No randomizer settings are applied to the game.");
+  }
+  if(activeTab==0 && menuShell.activeSubTab[0]!=1){
   ImGui::Separator();
   if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");
   if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
@@ -280,8 +305,11 @@ void render_menu(){
   ImGui::SameLine();if(ImGui::Button("Open Logs Folder"))open_folder(root/"logs");
   ImGui::SameLine();if(ImGui::Button("Close Menu"))menuOpen=false;
   if(ImGui::Button("Quit")){running=false;PostQuitMessage(0);}
+  }
+  kh2dm::end_menu_shell();
  }
  ImGui::End();
+ kh2dm::render_menu_popouts(menuShell,config/"kh2dm.ini");
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
@@ -296,11 +324,12 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
  config=root/"config";cache=root/"cache"/"kh2.otr";
  kh2dm::load_runtime_config(config/"kh2dm.ini",runtimeConfig);
  kh2dm::load_run_variants(config/"kh2dm.ini",runVariants);
+ kh2dm::load_menu_shell_state(config/"kh2dm.ini",menuShell);
  WNDCLASSEXW wc{sizeof(wc)};wc.lpfnWndProc=wndproc;wc.hInstance=instance;wc.lpszClassName=L"KH2DM_LIVE_ISO";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassExW(&wc);
  window=CreateWindowW(wc.lpszClassName,L"Kingdom Hearts II Definitive Mix",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1100,820,nullptr,nullptr,instance,nullptr);
  if(!window){CoUninitialize();return 1;}if(!init_d3d()){MessageBoxW(window,L"Direct3D 11 initialization failed.",L"KH2DM",MB_ICONERROR);DestroyWindow(window);CoUninitialize();return 1;}
  RegisterHotKey(window,1,MOD_NOREPEAT,VK_ESCAPE);RegisterHotKey(window,2,MOD_NOREPEAT,VK_F11);ShowWindow(window,show);UpdateWindow(window);
- IMGUI_CHECKVERSION();ImGui::CreateContext();ImGui::StyleColorsDark();ImGui_ImplWin32_Init(window);ImGui_ImplDX11_Init(device,context);
+ IMGUI_CHECKVERSION();ImGui::CreateContext();ImGui::GetIO().ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard;ImGui::StyleColorsDark();ImGui_ImplWin32_Init(window);ImGui_ImplDX11_Init(device,context);
  serial="SLUS-21005";
  if(!fs::is_regular_file(cache)){if(import_iso())launchStatus="ISO imported and cache built";}
  else{vfs=std::make_unique<kh2dm::Vfs>(root);if(vfs->packed_entries().empty())log_error("Existing KH2 cache archive is invalid.");refresh_mounted_entries();}
