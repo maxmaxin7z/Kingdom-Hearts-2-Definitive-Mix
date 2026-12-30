@@ -28,7 +28,27 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 #pragma comment(lib,"d3d11.lib")
 #pragma comment(lib,"dxgi.lib")
 namespace fs=std::filesystem;
+#ifndef KH2DM_BUILD_SHA
+#define KH2DM_BUILD_SHA "unknown"
+#endif
+#ifndef KH2DM_BUILD_TIMESTAMP
+#define KH2DM_BUILD_TIMESTAMP "unknown"
+#endif
 namespace {
+std::string active_menu_path() {
+ static const char* tabs[]={"Settings","Enhancements","Dev Tools","Rando"};
+ static const char* settings[]={"General","Graphics","Runtime","VFS / Assets"};
+ static const char* enhancements[]={"Run Variants","Time Skipper","Camera","Cheats","Gameplay","Graphics","Items / Songs","Time Savers","Fixes","Restorations","Difficulty Options","HUD Editor","Cosmetic Editor","Time Splits","Audio Editor"};
+ static const char* devtools[]={"General","Collision Viewer","Stats","Console","Gfx Debugger","Hook Debugger","Save Editor","Cheats","Actor Viewer","Event Log","DL Viewer","Message Viewer","Memory / Hook Debugger"};
+ static const char* rando[]={"General","Seeds","Item Pools","Spoilers"};
+ const int tab=std::clamp(menuShell.activeTab,0,3);
+ const char* sub=settings[std::clamp(menuShell.activeSubTab[0],0,3)];
+ if(tab==1)sub=enhancements[std::clamp(menuShell.activeSubTab[1],0,14)];
+ else if(tab==2)sub=devtools[std::clamp(menuShell.activeSubTab[2],0,12)];
+ else if(tab==3)sub=rando[std::clamp(menuShell.activeSubTab[3],0,3)];
+ return std::string(tabs[tab])+" > "+sub;
+}
+
 HWND window{}; ID3D11Device* device{}; ID3D11DeviceContext* context{};
 IDXGISwapChain* swap{}; ID3D11RenderTargetView* target{};
 fs::path root,config,cache; std::string serial;
@@ -258,6 +278,10 @@ void render_menu(){
   if(activeTab==1 && menuShell.activeSubTab[1]<2) render_run_variants();
   if(activeTab==2 && menuShell.activeSubTab[2]==0){
    ImGui::TextUnformatted("Developer Tools");
+   ImGui::Separator();
+   ImGui::Text("Build commit: %s",KH2DM_BUILD_SHA);
+   ImGui::Text("Build timestamp: %s",KH2DM_BUILD_TIMESTAMP);
+   ImGui::Text("Active menu: %s",active_menu_path().c_str());
    ImGui::Text("PINE: %s",pine.connected()?"Connected":"Disconnected");
    ImGui::Text("Target serial: %s",serial.c_str());
    ImGui::Text("PINE port: %u",static_cast<unsigned>(runtimeConfig.pine_port));
@@ -284,7 +308,7 @@ void render_menu(){
    ImGui::TextWrapped("Randomizer integration is not implemented in this build. This tab is reserved for seed settings, item pools, and spoiler controls.");
    ImGui::TextDisabled("No randomizer settings are applied to the game.");
   }
-  if(activeTab==0 && menuShell.activeSubTab[0]!=1){
+  if(activeTab==0 && menuShell.activeSubTab[0]==2){
   ImGui::Separator();
   if(ImGui::Button("New Save"))ImGui::OpenPopup("Skip Prologue?");
   if(ImGui::BeginPopupModal("Skip Prologue?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)){
@@ -342,6 +366,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
  serial="SLUS-21005";
  if(!fs::is_regular_file(cache)){if(import_iso())launchStatus="ISO imported and cache built";}
  else{vfs=std::make_unique<kh2dm::Vfs>(root);if(vfs->packed_entries().empty())log_error("Existing KH2 cache archive is invalid.");refresh_mounted_entries();}
+ log_error(std::string("Build commit: ")+KH2DM_BUILD_SHA+" | Build timestamp: "+KH2DM_BUILD_TIMESTAMP+" | Active menu: "+active_menu_path());
  MSG msg{};while(running){while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;break;}TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;
   ImGui_ImplDX11_NewFrame();ImGui_ImplWin32_NewFrame();ImGui::NewFrame();
   context->OMSetRenderTargets(1,&target,nullptr);const float clear[4]={0.025f,0.035f,0.055f,1.0f};context->ClearRenderTargetView(target,clear);
