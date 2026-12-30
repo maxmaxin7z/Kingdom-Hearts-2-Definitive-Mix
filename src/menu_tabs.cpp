@@ -32,7 +32,12 @@ constexpr SearchItem items[]={
  {"HUD Editor","Popouts","HUD layout options are config only"},
  {"Developer Diagnostics","Dev Tools","PINE VFS support and capability status"},
  {"Run Variants","Enhancements","Character form and time skipper config"},
- {"Time Skipper","Enhancements","Cutscene and world unlock settings"}
+ {"Time Skipper","Enhancements","Cutscene and world unlock settings"},
+ {"ISO Import","Settings","Import an ISO and rebuild cache/kh2.otr"},
+ {"PCSX2 Runtime","Settings","External pcsx2-qt.exe path and launch controls"},
+ {"VFS Asset Browser","Settings","kosmetics mods voices_en and cache override priority"},
+ {"PINE Connection","Dev Tools","TCP connection on port 28011"},
+ {"Randomizer","Rando","Randomizer interface is not implemented"}
 };
 }
 bool load_menu_shell_state(const std::filesystem::path& p,MenuShellState& s){
@@ -91,7 +96,7 @@ bool begin_menu_shell(MenuShellState& s,const std::filesystem::path& ini){
  }
  if(changed)save_menu_shell_state(ini,s);ImGui::PopStyleVar();return true;
 }
-void end_menu_shell(){ImGui::EndChild();ImGui::EndChild();}
+void end_menu_shell(){ImGui::EndChild();}
 void render_menu_popouts(MenuShellState& s,const std::filesystem::path& ini){
  const bool before[]={s.popoutCosmetic,s.popoutInput,s.popoutMod,s.popoutAudio,s.popoutHud,s.popoutDiagnostics};
  auto popup=[](const char* title,bool* open,const char* body){if(!*open)return;if(ImGui::Begin(title,open)){ImGui::TextWrapped("%s",body);ImGui::TextDisabled("Config-only until verified game hooks are available.");}ImGui::End();};
